@@ -1,4 +1,4 @@
-"""Run against the standalone preview with the Python Playwright package and Chromium."""
+"""Run against the standalone full demo with the Python Playwright package and Chromium."""
 import os
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
@@ -7,7 +7,7 @@ with sync_playwright() as p:
     page.set_default_timeout(15000)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
-    page.goto(os.getenv('GREENARK_URL','http://127.0.0.1:4169/GreenArk-Preview.html'))
+    page.goto(os.getenv('GREENARK_DEMO_URL','http://127.0.0.1:4169/')+'GreenArk-Demo.html',timeout=60000)
     def click(text):
         page.get_by_text(text,exact=True).first.click()
     def go(path):
