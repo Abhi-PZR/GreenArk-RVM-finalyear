@@ -49,15 +49,17 @@ const tabs = [
   ["members", "Members", Users],
   ["rewards", "Rewards", Gift],
   ["lab", "YOLO testing lab", FlaskConical],
-  ["simulator", "Simulator", PlayCircle],
+  ...(__OFFLINE_DEMO__
+    ? [["simulator", "Simulator", PlayCircle] as const]
+    : []),
   ["mqtt", "MQTT", Radio],
   ["log", "Activity log", History],
 ] as const;
 function useManage() {
-  const { s, machine: m, demo, set, notify, refresh } = useApp();
+  const { s, machine: m, set, notify, refresh } = useApp();
   return async (op: string, target: string, payload: any) => {
     try {
-      if (demo) {
+      if (__OFFLINE_DEMO__) {
         let machines = s.machines,
           people = s.people,
           message = "";
@@ -132,7 +134,7 @@ function useManage() {
         await refresh();
       }
       notify(
-        op === "save" && !demo
+        op === "save" && !__OFFLINE_DEMO__
           ? "Saved · device sync pending"
           : "Saved successfully",
       );
@@ -144,7 +146,7 @@ function useManage() {
   };
 }
 function Controls({ timing }: { timing: boolean }) {
-  const { cfg, machine: m, demo } = useApp(),
+  const { cfg, machine: m } = useApp(),
     manage = useManage();
   const [draft, change] = useState<Settings>(cfg),
     [revision, rev] = useState(m.revision),
@@ -187,7 +189,7 @@ function Controls({ timing }: { timing: boolean }) {
           <h2>{timing ? "Timing & automation" : "Machine settings"}</h2>
           <span className="tag">
             v{m.revision} ·{" "}
-            {demo
+            {__OFFLINE_DEMO__
               ? "Simulated"
               : m.applied === m.revision
                 ? "Applied"
@@ -354,7 +356,7 @@ function Controls({ timing }: { timing: boolean }) {
   );
 }
 function Fleet() {
-  const { s, select, machine, demo } = useApp(),
+  const { s, select, machine } = useApp(),
     manage = useManage(),
     [id, change] = useState(""),
     [name, set] = useState(""),
@@ -373,7 +375,7 @@ function Fleet() {
             <span className="tag">
               {m.settings.maintenance
                 ? "Maintenance"
-                : demo
+                : __OFFLINE_DEMO__
                   ? "Simulation"
                   : online(m)
                     ? m.status
@@ -465,7 +467,7 @@ function Fleet() {
   );
 }
 function Bins() {
-  const { cfg, machine: m, demo } = useApp(),
+  const { cfg, machine: m } = useApp(),
     manage = useManage();
   return (
     <section className="card stack">
@@ -474,66 +476,67 @@ function Bins() {
         Cleaning alert at {cfg.warning}%. Switch to the substitute at{" "}
         {cfg.overflow}%. Critical at {cfg.critical}%.
       </p>
-      {!demo && !online(m) && (
+      {!__OFFLINE_DEMO__ && !online(m) && (
         <p className="error">
           Machine offline. Fill readings are unavailable or stale.
         </p>
       )}
-      {m.bins.map((v, i) => {
-        const bin = ["Plastic", "Metal", "Other", "Substitute"][i];
-        return (
-          <div key={bin} className="result stack">
-            <div className="line wrap">
-              <b>
-                {bin} {i === 3 && m.assigned ? "· " + m.assigned : ""} · {v}%
-              </b>
-              <span className="tag">
-                {v >= cfg.critical
-                  ? "Critical"
-                  : v >= cfg.overflow
-                    ? "At capacity"
-                    : v >= cfg.warning
-                      ? "Cleaning needed"
-                      : "Below threshold"}
-              </span>
-            </div>
-            <progress
-              max={100}
-              value={v}
-              style={{
-                accentColor: v >= cfg.warning ? "#e68c17" : "var(--main)",
-              }}
-            />
-            <div className="line wrap">
-              {demo && (
-                <input
-                  type="range"
-                  aria-label={bin + " simulation fill"}
-                  value={v}
-                  onChange={(e) =>
-                    manage("fill", m.id, { bin, fill: +e.target.value })
-                  }
-                />
-              )}
-              <button
-                className="link"
-                onClick={() => {
-                  if (
-                    confirm(
-                      "Confirm that the " +
-                        bin.toLowerCase() +
-                        " bin has been emptied?",
-                    )
-                  )
-                    manage("clean", m.id, { bin, fill: 0 });
+      {(__OFFLINE_DEMO__ || online(m)) &&
+        m.bins.map((v, i) => {
+          const bin = ["Plastic", "Metal", "Other", "Substitute"][i];
+          return (
+            <div key={bin} className="result stack">
+              <div className="line wrap">
+                <b>
+                  {bin} {i === 3 && m.assigned ? "· " + m.assigned : ""} · {v}%
+                </b>
+                <span className="tag">
+                  {v >= cfg.critical
+                    ? "Critical"
+                    : v >= cfg.overflow
+                      ? "At capacity"
+                      : v >= cfg.warning
+                        ? "Cleaning needed"
+                        : "Below threshold"}
+                </span>
+              </div>
+              <progress
+                max={100}
+                value={v}
+                style={{
+                  accentColor: v >= cfg.warning ? "#e68c17" : "var(--main)",
                 }}
-              >
-                Mark serviced
-              </button>
+              />
+              <div className="line wrap">
+                {__OFFLINE_DEMO__ && (
+                  <input
+                    type="range"
+                    aria-label={bin + " simulation fill"}
+                    value={v}
+                    onChange={(e) =>
+                      manage("fill", m.id, { bin, fill: +e.target.value })
+                    }
+                  />
+                )}
+                <button
+                  className="link"
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "Confirm that the " +
+                          bin.toLowerCase() +
+                          " bin has been emptied?",
+                      )
+                    )
+                      manage("clean", m.id, { bin, fill: 0 });
+                  }}
+                >
+                  Mark serviced
+                </button>
+              </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
     </section>
   );
 }
@@ -592,14 +595,14 @@ function Members() {
   );
 }
 function Details({ tab }: { tab: string }) {
-  const { s, machine: m, demo, cfg, go } = useApp();
+  const { s, machine: m, cfg, go } = useApp();
   if (tab === "mqtt")
     return (
       <section className="card stack">
         <MonitorPanel />
         <h3>EMQX Cloud</h3>
         <b>
-          {demo
+          {__OFFLINE_DEMO__
             ? "Simulation · broker disconnected"
             : !bridge
               ? "Bridge not configured"
@@ -677,7 +680,7 @@ function Details({ tab }: { tab: string }) {
   );
 }
 export function Admin() {
-  const { page, go, s, machine: m, select, user, demo, cfg } = useApp(),
+  const { page, go, s, machine: m, select, user, cfg } = useApp(),
     staff = user.role === "staff",
     menu = tabs.filter((t) => !staff || t[0] === "bins" || t[0] === "log");
   const tab = menu.find((t) => t[0] === page.split("/")[1])?.[0] || menu[0][0];
@@ -687,7 +690,7 @@ export function Admin() {
       <Heading
         title={staff ? "Cleaning station" : "Admin dashboard"}
         sub={
-          demo
+          __OFFLINE_DEMO__
             ? "Local workspace for testing machine behavior."
             : "Campus recycling operations"
         }
@@ -738,7 +741,7 @@ export function Admin() {
                   <span className="tag">
                     {cfg.maintenance
                       ? "Maintenance"
-                      : demo
+                      : __OFFLINE_DEMO__
                         ? "Simulated"
                         : online(m)
                           ? m.status
@@ -759,13 +762,15 @@ export function Admin() {
                   ))}
                 </div>
                 <div className="flex wrap">
-                  <button
-                    className="primary"
-                    onClick={() => go("admin/simulator")}
-                  >
-                    <PlayCircle />
-                    Run simulator
-                  </button>
+                  {__OFFLINE_DEMO__ && (
+                    <button
+                      className="primary"
+                      onClick={() => go("admin/simulator")}
+                    >
+                      <PlayCircle />
+                      Run simulator
+                    </button>
+                  )}
                   <button className="secondary" onClick={() => go("admin/lab")}>
                     <FlaskConical />
                     Test YOLO
@@ -784,7 +789,7 @@ export function Admin() {
             <Bins />
           ) : tab === "lab" ? (
             <Lab />
-          ) : tab === "simulator" ? (
+          ) : __OFFLINE_DEMO__ && tab === "simulator" ? (
             <MachinePage sandbox />
           ) : (
             <Details tab={tab} />

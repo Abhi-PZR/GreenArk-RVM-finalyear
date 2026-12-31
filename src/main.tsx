@@ -1,4 +1,5 @@
-import { loadDemo } from "./data";
+import { loadDemo, demo as samples } from "./offline";
+import { Landscape } from "./Art";
 import { useEffect, useState, useRef, FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -28,7 +29,6 @@ import "./style.css";
 import {
   AppContext,
   db,
-  demo as samples,
   read,
   store,
   live,
@@ -52,7 +52,15 @@ function Brand() {
     </a>
   );
 }
-function Auth({ mode, change }: { mode: string; change: (v: string) => void }) {
+function Auth({
+  mode,
+  change,
+  inline = false,
+}: {
+  mode: string;
+  change: (v: string) => void;
+  inline?: boolean;
+}) {
   const [email, set] = useState(""),
     [password, pass] = useState(""),
     [name, rename] = useState(""),
@@ -67,7 +75,10 @@ function Auth({ mode, change }: { mode: string; change: (v: string) => void }) {
     e.preventDefault();
     fail("");
     wait(true);
-    const redirect = location.origin + location.pathname;
+    const redirect =
+      location.origin +
+      location.pathname +
+      (qrMachine ? "?machine=" + encodeURIComponent(qrMachine) : "");
     try {
       if (reset) {
         await check(
@@ -96,7 +107,7 @@ function Auth({ mode, change }: { mode: string; change: (v: string) => void }) {
       wait(false);
     }
   }
-  if (import.meta.env.VITE_OFFLINE_DEMO)
+  if (__OFFLINE_DEMO__)
     return (
       <Modal title="Offline demo" close={() => change("")}>
         <p>
@@ -108,8 +119,9 @@ function Auth({ mode, change }: { mode: string; change: (v: string) => void }) {
         </button>
       </Modal>
     );
-  return (
-    <Modal title={sent ? "Check your email" : mode} close={() => change("")}>
+  const title = sent ? "Check your email" : mode;
+  const body = (
+    <>
       {sent ? (
         <>
           <p>
@@ -141,6 +153,7 @@ function Auth({ mode, change }: { mode: string; change: (v: string) => void }) {
               <input
                 required
                 type="email"
+                placeholder="you@example.com"
                 autoComplete="email"
                 value={email}
                 onChange={(e) => set(e.target.value)}
@@ -153,6 +166,9 @@ function Auth({ mode, change }: { mode: string; change: (v: string) => void }) {
               <div className="field">
                 <input
                   required
+                  placeholder={
+                    signup ? "At least 8 characters" : "Your password"
+                  }
                   type={show ? "text" : "password"}
                   minLength={signup || update ? 8 : 1}
                   value={password}
@@ -214,7 +230,7 @@ function Auth({ mode, change }: { mode: string; change: (v: string) => void }) {
           {!update && (
             <button
               type="button"
-              className="link"
+              className={signup || reset ? "link" : "secondary"}
               onClick={() =>
                 change(reset || signup ? "Sign in" : "Create account")
               }
@@ -224,7 +240,57 @@ function Auth({ mode, change }: { mode: string; change: (v: string) => void }) {
           )}
         </form>
       )}
+    </>
+  );
+  if (inline)
+    return (
+      <div className="authForm stack enter">
+        <div>
+          <h1>{mode === "Sign in" && !sent ? "Welcome back" : title}</h1>
+          {!sent && (
+            <p>
+              {signup
+                ? "Join GreenArk with your email."
+                : reset
+                  ? "Enter your email to receive a reset link."
+                  : "Sign in to start recycling."}
+            </p>
+          )}
+        </div>
+        {body}
+      </div>
+    );
+  return (
+    <Modal title={title} close={() => change("")}>
+      {body}
     </Modal>
+  );
+}
+function SignInPage() {
+  const [mode, change] = useState("Sign in");
+  return (
+    <main className="authPage">
+      <div className="authShell">
+        <section className="authStory">
+          <Brand />
+          <div>
+            <h2>
+              Recycle on campus.
+              <br />
+              <span>Earn rewards.</span>
+            </h2>
+            <p>
+              Return plastic bottles and metal cans at a GreenArk machine and
+              track your points.
+            </p>
+          </div>
+          <Landscape />
+        </section>
+        <section className="authPanel">
+          <Auth mode={mode} key={mode} change={change} inline />
+        </section>
+      </div>
+    </main>
   );
 }
 function Profile({
@@ -234,7 +300,8 @@ function Profile({
   session: Session | null;
   out: () => void;
 }) {
-  const { user, s, set, refresh, notify, auth, demo, go } = useApp(),
+  const demo = __OFFLINE_DEMO__;
+  const { user, s, set, refresh, notify, auth, go } = useApp(),
     [name, rename] = useState(user.name);
   async function save() {
     if (!name.trim()) return;
@@ -315,7 +382,9 @@ const qrMachine = new URLSearchParams(location.search).get("machine");
 function App() {
   const [page, route] = useState(current),
     [session, login] = useState<Session | null | undefined>(),
-    [data, save] = useState<State>(() => loadDemo()),
+    [data, save] = useState<State>(() =>
+      __OFFLINE_DEMO__ ? loadDemo() : empty,
+    ),
     [selected, select] = useState(qrMachine || "machine1"),
     [modal, show] = useState(""),
     [theme, dark] = useState<boolean>(read("dark", false)),
@@ -323,8 +392,8 @@ function App() {
     [error, fail] = useState(""),
     [loaded, mark] = useState(""),
     [seen, see] = useState(read("seen", ""));
-  const key = session?.user.id || "demo0",
-    sim = !session,
+  const key = session?.user.id || (__OFFLINE_DEMO__ ? "demo0" : ""),
+    sim = __OFFLINE_DEMO__,
     ref = useRef(key);
   ref.current = key;
   const go = (p: string) => {
@@ -354,14 +423,13 @@ function App() {
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", move);
-    if (import.meta.env.VITE_OFFLINE_DEMO) {
+    if (__OFFLINE_DEMO__) {
       login(null);
       return;
     }
     const { data: listener } = db.auth.onAuthStateChange((event, next) => {
       login(next);
-      if (event === "SIGNED_IN" && ref.current === "demo0" && !qrMachine)
-        go("home");
+      if (event === "SIGNED_IN" && !ref.current && !qrMachine) go("home");
       if (event === "PASSWORD_RECOVERY")
         setTimeout(() => show("Update password"), 100);
       else if (event === "SIGNED_IN")
@@ -375,10 +443,10 @@ function App() {
   useEffect(() => {
     if (session === undefined) return;
     if (!session) {
-      save(loadDemo());
+      save(__OFFLINE_DEMO__ ? loadDemo() : empty);
       mark(key);
       fail("");
-      if (qrMachine) show("Sign in");
+      show("");
       return;
     }
     refresh();
@@ -427,11 +495,12 @@ function App() {
       go("home");
     }
   }
-  if (error || !user || loaded !== key || !machine)
+  if (!__OFFLINE_DEMO__ && session === null) return <SignInPage />;
+  if (session === undefined || error || !user || loaded !== key || !machine)
     return (
       <div className="loading stack">
         <Brand />
-        {error || loaded === key ? (
+        {session !== undefined && (error || loaded === key) ? (
           <>
             <p>{error || "No registered machine found."}</p>
             <button className="primary" onClick={refresh}>
@@ -471,7 +540,6 @@ function App() {
         user,
         machine,
         select,
-        demo: sim,
         cfg,
         go,
         notify,

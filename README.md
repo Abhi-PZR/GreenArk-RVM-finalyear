@@ -11,9 +11,15 @@ Use Node.js 22.13+ or 24 LTS. In this directory run:
 
 Open the local URL printed by Vite. Use HTTPS or localhost for device camera and QR access. Allow camera access when asked. For a production build use `npm run build` and serve the contents of `dist` from the root of a site. For local testing use `npm run preview`. The prebuilt website ZIP contains those contents already. Vercel can import the source as a Vite app with output directory `dist`. Do not publish the project root as static files.
 
-### Demonstration
+### Hosted site
 
-The default signed-out dashboard shows sample activity, including a 655-point starting balance. Use a separate browser profile on a shared computer. Sample progress, settings and practice deposits are stored in this browser only. Profile → Reset simulation restores the example data. Admin → Simulator is an additional sandbox that does not credit even the demo dashboard.
+The website requires Supabase sign-in, including QR and deep links. Empty accounts show zero points and no rank until they earn points. Only confirmed deposits count. No demo login, sample account, simulated machine or simulated reward is available. A failed connection shows an error and never loads example data. Offline machines show no fill reading. A guard in the Vite build rejects offline sample code and simulator controls.
+
+Use the GitHub production branch `main` with Vercel's Vite preset, build command `npm run build` and output `dist`. Add the final HTTPS origin as the Site URL in Supabase Authentication → URL Configuration. Allow redirects to the root and machine QR links (for example, `https://YOUR-DOMAIN/**` on your own production domain). Keep bridge and broker credentials off Vercel. Only set the public `VITE_BRIDGE_URL` when the secure gateway is running, then redeploy.
+
+### Separate offline demonstration
+
+Run `npm run demo` and open `dist-demo/GreenArk-Demo.html` locally. Only the standalone files include sample activity. Keep this directory separate from the hosted site. Use a separate browser profile on a shared computer. Sample progress, settings and practice deposits are stored in this browser only. Profile → Reset simulation restores the example data. Admin → Simulator is an additional sandbox that does not credit even the demo dashboard.
 
 1. Open Admin → Timing & automation. On phones select it from the section menu. Change lid timeout to 3 seconds and Save & apply. Leave safety timing changes for the mechanical team to review.
 2. Open Home → Start Machine → Connect & start. Choose simulated users ahead to test waiting. Open lid, then choose one item within the timeout. Continue or finish. Five items end the session. A simulated claim does not issue a token.
@@ -23,7 +29,7 @@ The default signed-out dashboard shows sample activity, including a 655-point st
 
 ## Deposit screen and admin controls
 
-Open Start Machine and enter machine1. The signed-out demo has Camera and Upload image enabled. Use either on the connection page or before opening the lid. Upload a photo with one complete object. The full demo and web build run the selected YOLO model on your device. The quick preview contains only the interface. Compare YOLO11n and YOLO26n under Admin → YOLO testing lab. Confidence is the model score for that photo. It does not measure overall accuracy.
+Open Start Machine and enter machine1. The standalone demo has Camera and Upload image enabled. Use either on the connection page or before opening the lid. Upload a photo with one complete object. The full demo and web build run the selected YOLO model on your device. The quick preview contains only the interface. Compare YOLO11n and YOLO26n under Admin → YOLO testing lab. Confidence is the model score for that photo. It does not measure overall accuracy.
 
 Admin → Machine settings controls the master testing mode, each image source, tester access, image visibility, scan animation and report details. Save & apply updates that machine. Manual tests pause the demo countdown and keep balances and bin levels unchanged. Starting a manual test after gaining access to a live machine releases that session. Start an ESP32 bench test from the connection page before joining. Use camera/README.md to set up a standalone ESP32-CAM.
 
@@ -62,7 +68,7 @@ The browser never needs MQTT passwords. With VITE_BRIDGE_URL unset, machine acti
 
 ## Checks and model notes
 
-Run `npm test` for command policy tests. With the preview server running, use `python tests/smoke.py` with Python Playwright and Chromium installed. Override CHROMIUM or GREENARK_URL as needed. Use a fresh browser profile. The browser tests use isolated fixtures. To check both standalone editions, serve dist-demo on loopback port 4169 and run `python3 tests/offline.py /path/to/photo.jpg`. For the connected flow, use a small, clearly recognizable metal can JPEG and run these commands from the source directory on Linux.
+Run `npm test` for command policy tests. With the preview server running, use `python tests/smoke.py` with Python Playwright and Chromium installed. Override CHROMIUM or GREENARK_URL as needed. Use a fresh browser profile. The browser tests use isolated fixtures. To check both standalone editions, serve dist-demo on loopback port 4169 and run `python3 tests/simulation.py` and `python3 tests/offline.py /path/to/photo.jpg`. For the connected flow, use a small, clearly recognizable metal can JPEG and run these commands from the source directory on Linux.
 
     VITE_BRIDGE_URL=ws://localhost:4181/bridge VITE_SUPABASE_URL=http://127.0.0.1:4182 VITE_SUPABASE_PUBLISHABLE_KEY=test-only npx vite build --outDir /tmp/ga-live-dist
     python3 tests/connected.py /path/to/can.jpg

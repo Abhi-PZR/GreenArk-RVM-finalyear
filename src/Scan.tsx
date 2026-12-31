@@ -6,7 +6,7 @@ import {
   FlaskConical,
   RotateCcw,
 } from "lucide-react";
-import { bridge, labels, Machine, Settings, types, useApp } from "./data";
+import { bridge, labels, Machine, Settings, types, online } from "./data";
 import { Result, order, predict } from "./vision";
 import { Capture } from "./ui";
 import { testCapture } from "./link";
@@ -38,11 +38,13 @@ export function Report({
   const dest =
     !r || r.hold
       ? "Hold for rescan"
-      : bins[id] < cfg.overflow
-        ? ["Plastic bin", "Metal bin", "Other waste bin"][id]
-        : bins[3] < cfg.overflow && (!assigned || assigned === r.material)
-          ? "Substitute bin"
-          : "No suitable bin";
+      : !bins.length
+        ? "No sensor data"
+        : bins[id] < cfg.overflow
+          ? ["Plastic bin", "Metal bin", "Other waste bin"][id]
+          : bins[3] < cfg.overflow && (!assigned || assigned === r.material)
+            ? "Substitute bin"
+            : "No suitable bin";
   const pts =
     r && !r.hold && dest !== "No suitable bin" ? cfg[r.material] || 0 : 0;
   return (
@@ -101,7 +103,7 @@ export function Report({
           {(cfg.showModel ||
             cfg.showTime ||
             cfg.showBin ||
-            (!!pts && !confirmed)) && (
+            (!!pts && !confirmed && (!manual || __OFFLINE_DEMO__))) && (
             <div className="scanDetails">
               {cfg.showModel && (
                 <div>
@@ -117,11 +119,11 @@ export function Report({
               )}
               {cfg.showBin && (
                 <div>
-                  <small>{manual ? "Simulated bin" : "Expected bin"}</small>
+                  <small>{manual ? "Suggested bin" : "Expected bin"}</small>
                   <b>{dest}</b>
                 </div>
               )}
-              {!!pts && !confirmed && (
+              {!!pts && !confirmed && (!manual || __OFFLINE_DEMO__) && (
                 <div>
                   <small>Potential reward</small>
                   <b>+{pts} points</b>
@@ -129,11 +131,15 @@ export function Report({
               )}
             </div>
           )}
-          {manual && !r.hold && cfg.showBin && dest !== "No suitable bin" && (
-            <div className="mockSort" aria-label="Simulated sorting">
-              <span /> Simulation complete
-            </div>
-          )}
+          {__OFFLINE_DEMO__ &&
+            manual &&
+            !r.hold &&
+            cfg.showBin &&
+            dest !== "No suitable bin" && (
+              <div className="mockSort" aria-label="Simulated sorting">
+                <span /> Simulation complete
+              </div>
+            )}
         </div>
       ) : (
         <p>Scan complete. The result display is disabled.</p>
@@ -162,8 +168,7 @@ export function ManualTest({
   done: () => void;
   active: boolean;
 }) {
-  const { demo } = useApp(),
-    cfg = target.settings;
+  const cfg = target.settings;
   const [method, setMethod] = useState<Method>(),
     [camera, setCamera] = useState(false),
     [scan, setScan] = useState<ScanData>(),
@@ -242,7 +247,7 @@ export function ManualTest({
     setMethod(k);
     setScan(undefined);
     fail("");
-    if ((window as any).greenarkLite) {
+    if (__OFFLINE_DEMO__ && (window as any).greenarkLite) {
       fail("Open GreenArk-Demo.html from the full ZIP for real YOLO scans.");
       return;
     }
@@ -284,7 +289,7 @@ export function ManualTest({
         <Report
           scan={scan}
           cfg={cfg}
-          bins={target.bins}
+          bins={__OFFLINE_DEMO__ || online(target) ? target.bins : []}
           assigned={target.assigned}
           manual
         />
@@ -300,7 +305,7 @@ export function ManualTest({
           {cfg.esp && (
             <button
               className="secondary"
-              disabled={demo || !bridge}
+              disabled={__OFFLINE_DEMO__ || !bridge}
               onClick={() => choose("esp")}
             >
               <ScanLine />
@@ -321,7 +326,7 @@ export function ManualTest({
           )}
         </div>
       )}
-      {cfg.esp && (demo || !bridge) && (
+      {cfg.esp && (__OFFLINE_DEMO__ || !bridge) && (
         <small>
           ESP32 capture requires the connected website and camera bridge.
         </small>

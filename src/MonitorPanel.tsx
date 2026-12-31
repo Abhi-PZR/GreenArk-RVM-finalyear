@@ -18,14 +18,16 @@ export function recordSimulation(m: Machine, phase: string, material?: string) {
 }
 
 export function MonitorPanel() {
-  const { machine: m, cfg, demo } = useApp();
-  const [rows, update] = useState<Row[]>(demo ? simulated.get(m.id) || [] : []);
+  const { machine: m, cfg } = useApp();
+  const [rows, update] = useState<Row[]>(
+    __OFFLINE_DEMO__ ? simulated.get(m.id) || [] : [],
+  );
   const [status, report] = useState("Connecting…"),
     [filter, find] = useState(""),
     [kind, select] = useState(""),
     [snapshot, freeze] = useState<Row[]>();
   useEffect(() => {
-    if (!cfg.diagnostics || demo || !bridge) return;
+    if (!cfg.diagnostics || __OFFLINE_DEMO__ || !bridge) return;
     let alive = true,
       socket: WebSocket | undefined;
     connect(
@@ -58,7 +60,7 @@ export function MonitorPanel() {
       alive = false;
       socket?.close();
     };
-  }, [m.id, cfg.diagnostics, cfg.debug, demo]);
+  }, [m.id, cfg.diagnostics, cfg.debug, __OFFLINE_DEMO__]);
   if (!cfg.diagnostics)
     return <p>Diagnostic logs are off. Enable them in Machine settings.</p>;
   const visible = (snapshot || rows).filter(
@@ -73,11 +75,15 @@ export function MonitorPanel() {
       <div className="line wrap">
         <h2>MQTT monitor</h2>
         <span className="tag">
-          {demo ? "Simulation only" : !bridge ? "Bridge required" : status}
+          {__OFFLINE_DEMO__
+            ? "Simulation only"
+            : !bridge
+              ? "Bridge required"
+              : status}
         </span>
       </div>
       <p>
-        {demo
+        {__OFFLINE_DEMO__
           ? "Run a simulated deposit to see its steps here. No messages are sent to the broker."
           : "The last 150 events are held in memory. Photos and credentials are excluded."}
       </p>
@@ -95,7 +101,7 @@ export function MonitorPanel() {
           aria-label="Message type"
         >
           <option value="">All events</option>
-          {(demo ? ["SIM"] : ["TX", "RX", "AI", "DB"]).map((k) => (
+          {(__OFFLINE_DEMO__ ? ["SIM"] : ["TX", "RX", "AI", "DB"]).map((k) => (
             <option key={k}>{k}</option>
           ))}
         </select>
@@ -122,7 +128,7 @@ export function MonitorPanel() {
           onClick={() => {
             update([]);
             freeze(undefined);
-            if (demo) simulated.delete(m.id);
+            if (__OFFLINE_DEMO__) simulated.delete(m.id);
           }}
         >
           <Trash2 />

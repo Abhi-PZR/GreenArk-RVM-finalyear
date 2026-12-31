@@ -64,7 +64,6 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 export function DepositList({ rows }: { rows: Deposit[] }) {
   const [detail, setDetail] = useState<Deposit>();
-  const { demo } = useApp();
   return (
     <div>
       {!rows.length && <Empty>No deposits to show.</Empty>}
@@ -90,7 +89,7 @@ export function DepositList({ rows }: { rows: Deposit[] }) {
             <p>{shortDate(detail.created_at)}</p>
           </center>
           {[
-            ["Source", demo ? "Simulation" : "Machine confirmed"],
+            ["Source", __OFFLINE_DEMO__ ? "Simulation" : "Machine confirmed"],
             ["Machine", detail.machine],
             ["Points earned", "+" + detail.points],
             ["Session", detail.session],

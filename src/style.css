@@ -1761,3 +1761,142 @@ th {
 .monitorPanel .link {
   font-size: 13px;
 }
+
+/* Account entry on the hosted site */
+.authPage {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 4vw;
+  background:
+    radial-gradient(ellipse at 15% 15%, var(--soft), transparent 68%), var(--bg);
+}
+.authShell {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-width: 1060px;
+  width: 100%;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  overflow: hidden;
+  box-shadow: 0 22px 90px #02372712;
+}
+.authStory {
+  background:
+    radial-gradient(ellipse at 78% 69%, #219973, transparent 60%),
+    linear-gradient(135deg, #003d31, #00644b);
+  padding: 44px clamp(28px, 4vw, 56px) 295px;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff;
+}
+.authStory .brand {
+  color: white;
+  display: inline-flex;
+  letter-spacing: -1px;
+}
+.authStory .brand img {
+  filter: brightness(0) invert(1);
+}
+.authStory h2 {
+  margin: 58px 0 18px;
+  font-size: clamp(31px, 3.5vw, 44px);
+  line-height: 1.13;
+  letter-spacing: -0.05em;
+  color: white;
+}
+.authStory h2 span {
+  color: #b1f491;
+}
+.authStory p {
+  max-width: 340px;
+  color: #d3efe4;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.authStory .scene {
+  bottom: 0;
+  right: -3%;
+  height: auto;
+  width: 142%;
+  max-width: none;
+  mask-image: none;
+}
+.authPanel {
+  align-self: center;
+  padding: clamp(36px, 5vw, 72px);
+}
+.authForm h1 {
+  font-size: 32px;
+  letter-spacing: -0.04em;
+  margin: 0 0 7px;
+}
+.authForm form {
+  gap: 18px;
+}
+.authForm .primary,
+.authForm .secondary {
+  min-height: 48px;
+}
+.authForm input:not([type="checkbox"]) {
+  min-height: 47px;
+}
+.authForm .hint {
+  font-size: 12px;
+}
+.authForm .field button {
+  top: 14px;
+}
+.authForm label.flex {
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .authPage {
+    padding: 0;
+    background: var(--canvas);
+    align-items: start;
+  }
+  .authShell {
+    display: block;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .authStory {
+    padding: 23px 6% 30px;
+    border-radius: 0 0 25px 25px;
+  }
+  .authStory h2 {
+    font-size: clamp(20px, 5vw, 34px);
+    margin: 32px 0 0;
+  }
+  .authStory .brand {
+    font-size: 22px;
+  }
+  .authStory .brand img {
+    width: 30px;
+  }
+  .authStory .scene {
+    width: 82%;
+    right: -6%;
+  }
+  .authStory p {
+    display: none;
+  }
+  .authPanel {
+    padding: 36px 6%;
+    max-width: 506px;
+    margin: auto;
+  }
+  .authForm h1 {
+    font-size: 28px;
+  }
+  .authForm label {
+    font-size: 14px;
+  }
+  .authForm input {
+    font-size: 16px;
+  }
+}

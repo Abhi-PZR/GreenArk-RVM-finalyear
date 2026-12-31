@@ -120,9 +120,14 @@ function Visual({
     </div>
   );
 }
-export function MachinePage({ sandbox = false }: { sandbox?: boolean }) {
-  const { s, user, machine, select, demo, go, set, refresh, notify } = useApp(),
-    sim = sandbox || demo;
+export function MachinePage({
+  sandbox: requestedSandbox = false,
+}: {
+  sandbox?: boolean;
+}) {
+  const sandbox = __OFFLINE_DEMO__ && requestedSandbox;
+  const { s, user, machine, select, go, set, refresh, notify } = useApp(),
+    sim = __OFFLINE_DEMO__;
   const [m, pick] = useState<Machine>(machine),
     [input, type] = useState(
       new URLSearchParams(location.search).get("machine") || machine.id,
@@ -160,7 +165,7 @@ export function MachinePage({ sandbox = false }: { sandbox?: boolean }) {
   useEffect(() => {
     if (["summary", "claimed", "ready"].includes(phase) && !sandbox)
       window.scrollTo(0, 0);
-    if (demo && phase !== "connect")
+    if (__OFFLINE_DEMO__ && phase !== "connect")
       recordSimulation(
         m,
         phase,

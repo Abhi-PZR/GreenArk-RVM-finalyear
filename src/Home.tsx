@@ -22,9 +22,9 @@ import {
 } from "./data";
 import { DepositList, Empty, Heading } from "./ui";
 function useMine() {
-  const { s, user, demo } = useApp(),
+  const { s, user } = useApp(),
     rows = s.deposits.filter((d) => d.owner === user.id),
-    board = rankData(s, demo);
+    board = rankData(s);
   return {
     rows,
     balance: board.find((p) => p.me)?.points ?? 0,
@@ -137,7 +137,7 @@ function Chart() {
   );
 }
 export function Home() {
-  const { user, go, demo, auth, cfg } = useApp(),
+  const { user, go, auth, cfg } = useApp(),
     { rows, balance, rank } = useMine();
   const h = new Date().getHours();
   return (
@@ -150,7 +150,7 @@ export function Home() {
           </h1>
           <p>Here's your recycling overview.</p>
         </div>
-        {demo && (
+        {__OFFLINE_DEMO__ && (
           <div className="demoTag">
             <span>Demo mode</span>
             <button onClick={() => auth("Sign in")}>
@@ -293,9 +293,9 @@ export function History() {
   );
 }
 export function Leaderboard() {
-  const { s, demo } = useApp(),
+  const { s } = useApp(),
     [period, set] = useState(0),
-    rows = rankData(s, demo, period),
+    rows = rankData(s, period),
     pos = rows.findIndex((r) => r.me);
   return (
     <div className="stack narrow">
@@ -352,7 +352,7 @@ export function Leaderboard() {
   );
 }
 export function Rewards() {
-  const { cfg, s, user, go, demo } = useApp(),
+  const { cfg, s, user, go } = useApp(),
     { balance } = useMine(),
     claims = s.claims.filter((c) => c.owner === user.id);
   return (
@@ -380,7 +380,7 @@ export function Rewards() {
         ))}
         <p>
           <Gift size={18} />{" "}
-          {demo
+          {__OFFLINE_DEMO__
             ? "Try a simulated claim at the end of a session."
             : cfg.tokens
               ? "Collect your tokens at the machine when your session ends."

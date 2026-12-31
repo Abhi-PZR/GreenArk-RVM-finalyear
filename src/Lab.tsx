@@ -22,7 +22,7 @@ import { Capture, MaterialPicker } from "./ui";
 import { testCapture } from "./link";
 type RecordItem = Result & { truth: Material; date: string };
 export function Lab() {
-  const { cfg, machine, demo, user, notify, go } = useApp(),
+  const { cfg, machine, user, notify, go } = useApp(),
     [model, choose] = useState("both"),
     [camera, open] = useState(false),
     [url, preview] = useState(""),
@@ -44,7 +44,7 @@ export function Lab() {
     },
     [url],
   );
-  if ((window as any).greenarkLite)
+  if (__OFFLINE_DEMO__ && (window as any).greenarkLite)
     return (
       <section className="card stack">
         <FlaskConical />
@@ -158,10 +158,11 @@ export function Lab() {
           {cfg.esp && (
             <button
               className="secondary"
-              disabled={running || demo || !bridge}
+              disabled={running || __OFFLINE_DEMO__ || !bridge}
               onClick={() => run("esp")}
             >
-              <ScanLine /> ESP32 capture {demo || !bridge ? "· offline" : ""}
+              <ScanLine /> ESP32 capture{" "}
+              {__OFFLINE_DEMO__ || !bridge ? "· offline" : ""}
             </button>
           )}
           {url && (

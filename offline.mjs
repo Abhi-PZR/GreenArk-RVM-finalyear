@@ -6,7 +6,7 @@ const { output } = await build({
   configFile: false,
   publicDir: false,
   define: {
-    "import.meta.env.VITE_OFFLINE_DEMO": "true",
+    __OFFLINE_DEMO__: "true",
     "import.meta.env.VITE_BRIDGE_URL": "undefined",
   },
   build: {
