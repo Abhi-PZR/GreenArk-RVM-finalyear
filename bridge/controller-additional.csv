@@ -1,0 +1,3 @@
+username,topic,action,access
+machine1-controller,greenark/machine1/config/set,sub,allow
+machine1-controller,greenark/machine1/command/session,sub,allow

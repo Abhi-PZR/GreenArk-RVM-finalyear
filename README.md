@@ -1,0 +1,72 @@
+# GreenArk Hybrid · web edition
+
+React / Vite website, Supabase database migrations, two trained 320 px ONNX classifiers and an optional Node broker adapter. This release includes ESP32-CAM firmware. The Android app, main ESP32 controller firmware and live commissioning are separate work.
+
+## Run locally
+
+Use Node.js 22.13+ or 24 LTS. In this directory run:
+
+    npm ci
+    npm run dev
+
+Open the local URL printed by Vite. Use HTTPS or localhost for device camera and QR access. Allow camera access when asked. For a production build use `npm run build` and serve the contents of `dist` from the root of a site. For local testing use `npm run preview`. The prebuilt website ZIP contains those contents already. Vercel can import the source as a Vite app with output directory `dist`. Do not publish the project root as static files.
+
+### Demonstration
+
+The default signed-out dashboard shows sample activity, including a 655-point starting balance. Use a separate browser profile on a shared computer. Sample progress, settings and practice deposits are stored in this browser only. Profile → Reset simulation restores the example data. Admin → Simulator is an additional sandbox that does not credit even the demo dashboard.
+
+1. Open Admin → Timing & automation. On phones select it from the section menu. Change lid timeout to 3 seconds and Save & apply. Leave safety timing changes for the mechanical team to review.
+2. Open Home → Start Machine → Connect & start. Choose simulated users ahead to test waiting. Open lid, then choose one item within the timeout. Continue or finish. Five items end the session. A simulated claim does not issue a token.
+3. Under Admin → Machine settings, toggle test mode and each input. Admin → YOLO testing lab compares the models on your image and saves labels locally for a confusion matrix and CSV export. An ESP32 capture needs the connected web build, a configured bridge and an authorized account. Camera and upload are enabled by default in the demo only.
+4. Try Admin → Bins & cleaning. Set the plastic level to 85% and insert plastic in a Home simulation to check the substitute bin. The simulator increases a bin by three percentage points per item. These values are illustrative.
+5. Run `npm run demo` to regenerate the full standalone GreenArk-Demo.html and a small GreenArk-Preview.html for UI simulation only. The full demo requires a modern browser with DecompressionStream support. It embeds local fonts, the demo, two models and the inference runtime. It requires a modern WebAssembly browser. Large local files can take time to open. This edition disables sign-in. It does not control a physical machine.
+
+## Deposit screen and admin controls
+
+Open Start Machine and enter machine1. The signed-out demo has Camera and Upload image enabled. Use either on the connection page or before opening the lid. Upload a photo with one complete object. The full demo and web build run the selected YOLO model on your device. The quick preview contains only the interface. Compare YOLO11n and YOLO26n under Admin → YOLO testing lab. Confidence is the model score for that photo. It does not measure overall accuracy.
+
+Admin → Machine settings controls the master testing mode, each image source, tester access, image visibility, scan animation and report details. Save & apply updates that machine. Manual tests pause the demo countdown and keep balances and bin levels unchanged. Starting a manual test after gaining access to a live machine releases that session. Start an ESP32 bench test from the connection page before joining. Use camera/README.md to set up a standalone ESP32-CAM.
+
+On live accounts the manual panel defaults to hidden. With a commissioned controller, an IR event followed by confirmation of one item and a closed lid triggers a photo. The active browser receives it over the bridge and classifies it locally. The bridge evaluates the three scores and requests sorting. Only a confirmed drop awards points. The expected bin is an estimate from the available fill readings. Actual routing belongs to the controller. The app does not save the photo to Supabase or local storage. Hiding the photo affects the display only. The signed-in user's browser still receives image data for inference. Use a fixed camera pointed only inside the chamber.
+
+Admin → Timing & automation adjusts the following defaults in seconds.
+
+| Stage | Seconds | When time runs out |
+|---|---:|---|
+| Open lid on immediate access | 5 | Release turn and go home |
+| Open lid after queue handoff | 5 | Release turn and go home |
+| Open lid without an item | 6 | Controller closes when clear and confirms closure |
+| Decide whether to continue | 10 | Finish the session |
+| Claim an eligible reward | 15 | Keep the points and go home without a token |
+| Reward confirmation | 3 | Go home |
+| Thank-you screen | 3 | Go home |
+
+Back to home or Cancel session before the first item skips the reward screen. The ring counts down in green, amber and red. An other-waste-only session ends with a thank you. Admin → MQTT shows simulation steps in the demo and filtered broker events on an authorized connected account. Use its CSV export for troubleshooting.
+
+## Supabase
+
+The preconfigured browser uses the publishable project URL and key for greenark_supabase-finalyear. Override them in .env.local using .env.example and rebuild to change projects. Never put privileged credentials in VITE_ variables. The two SQL migrations have already been applied to the selected project. For a fresh project, use the migrations in order. Emails, passwords and verification are handled by Supabase Auth.
+
+Set the Auth Site URL and allowlisted callback URLs to the real website origin for verification and recovery before opening registration. Use Sign in → Create account and verify the email. No user gets admin by default. A trusted project owner can promote their own confirmed account using the Supabase SQL Editor after substituting their exact address:
+
+    update public.profiles as p set role = 'admin'
+    from auth.users as u where p.id = u.id and u.email_confirmed_at is not null
+      and lower(u.email) = lower('replace-with-owner-email')
+    returning p.id;
+
+Refresh after promotion. Only an admin can register machines, change settings, suspend members or grant cleaning staff access. The website masks leaderboard names for other users. A QR code links to the hosted site with ?machine=machine1. Generate it from the deployed address. Dashboard counters and history read up to the latest 1,000 visible rows. The leaderboard aggregates all stored points. Cleaning alerts are in-app, without SMS or push delivery. Use an operator-reviewed process for account deletion or disputes.
+
+## Hardware boundary
+
+The browser never needs MQTT passwords. With VITE_BRIDGE_URL unset, machine actions on real accounts remain unavailable. The optional bridge requires a separate always-on Node server. See bridge/README.md before any bench tests. This software is a prototype. Do not attach motors until interlocks and physical emergency stops are independently validated. Keep reward dispensing disabled. A modified client can forge AI scores. Optical classification alone is insufficient proof for high-value rewards.
+
+## Checks and model notes
+
+Run `npm test` for command policy tests. With the preview server running, use `python tests/smoke.py` with Python Playwright and Chromium installed. Override CHROMIUM or GREENARK_URL as needed. Use a fresh browser profile. The browser tests use isolated fixtures. To check both standalone editions, serve dist-demo on loopback port 4169 and run `python3 tests/offline.py /path/to/photo.jpg`. For the connected flow, use a small, clearly recognizable metal can JPEG and run these commands from the source directory on Linux.
+
+    VITE_BRIDGE_URL=ws://localhost:4181/bridge VITE_SUPABASE_URL=http://127.0.0.1:4182 VITE_SUPABASE_PUBLISHABLE_KEY=test-only npx vite build --outDir /tmp/ga-live-dist
+    python3 tests/connected.py /path/to/can.jpg
+
+The connected check exercises the actual gateway, WebSocket transport, MQTT.js and ONNX model against a loopback test broker, simulated camera and controller, and in-memory account and database fixtures. Never deploy that local test build. The regular production build uses your own environment configuration.
+
+See public/models/RESULTS.md and SOURCES.md for the earlier evaluation and attributions. The two models reached 90% raw accuracy on the prior 110-image holdout. Neither is validated for this machine. The lab includes a contrast guard and uncertain-result hold, but cannot reliably detect empty trays, multiple items or glass. Validate on chamber photos and use hardware checks. Review Ultralytics licensing and dataset rights before external distribution. The ONNX Web runtime license is in public/ort.

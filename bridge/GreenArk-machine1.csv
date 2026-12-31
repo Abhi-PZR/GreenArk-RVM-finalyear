@@ -1,0 +1,14 @@
+username,topic,action,access
+machine1-controller,greenark/machine1/command/lid,sub,allow
+machine1-controller,greenark/machine1/command/sort,sub,allow
+machine1-controller,greenark/machine1/command/reward,sub,allow
+machine1-controller,greenark/machine1/command/capture,pub,allow
+machine1-controller,greenark/machine1/status,pub,allow
+machine1-controller,greenark/machine1/sensors,pub,allow
+machine1-controller,greenark/machine1/bins,pub,allow
+machine1-controller,greenark/machine1/ack,pub,allow
+machine1-controller,greenark/machine1/error,pub,allow
+machine1-camera,greenark/machine1/command/capture,sub,allow
+machine1-camera,greenark/machine1/image,pub,allow
+machine1-camera,greenark/machine1/camera/status,pub,allow
+machine1-camera,greenark/machine1/camera/error,pub,allow
