@@ -6,7 +6,7 @@ import {
   FlaskConical,
   RotateCcw,
 } from "lucide-react";
-import { bridge, labels, Machine, Settings, types, online } from "./data";
+import { bridge, labels, Machine, Settings, User, types, online } from "./data";
 import { Result, order, predict } from "./vision";
 import { Capture } from "./ui";
 import { testCapture } from "./link";
@@ -45,6 +45,7 @@ export function Report({
           : bins[3] < cfg.overflow && (!assigned || assigned === r.material)
             ? "Substitute bin"
             : "No suitable bin";
+  const showBin = cfg.showBin && (!manual || bins.length > 0);
   const pts =
     r && !r.hold && dest !== "No suitable bin" ? cfg[r.material] || 0 : 0;
   return (
@@ -102,7 +103,7 @@ export function Report({
           )}
           {(cfg.showModel ||
             cfg.showTime ||
-            cfg.showBin ||
+            showBin ||
             (!!pts && !confirmed && (!manual || __OFFLINE_DEMO__))) && (
             <div className="scanDetails">
               {cfg.showModel && (
@@ -117,7 +118,7 @@ export function Report({
                   <b>{r.ms} ms</b>
                 </div>
               )}
-              {cfg.showBin && (
+              {showBin && (
                 <div>
                   <small>{manual ? "Suggested bin" : "Expected bin"}</small>
                   <b>{dest}</b>
@@ -149,13 +150,23 @@ export function Report({
 }
 
 type Method = "camera" | "upload" | "esp";
-export function canTest(machine: Machine, role: string) {
-  const c = machine.settings;
-  return (
-    c.lab &&
-    (role === "admin" || (c.testAccess === "staff" && role === "staff")) &&
-    (c.camera || c.upload || c.esp)
-  );
+// A photo grant never authorizes remote capture. The gateway separately
+// authenticates every ESP32 operation against its own role checks.
+export function testTarget(machine: Machine, user: User): Machine | undefined {
+  const cfg = machine.settings;
+  if (!cfg.lab || user.suspended) return;
+  if (
+    user.role === "admin" ||
+    (cfg.testAccess === "staff" && user.role === "staff")
+  )
+    return cfg.camera || cfg.upload || cfg.esp ? machine : undefined;
+  if (
+    cfg.testAccess === "photo" &&
+    user.photo_test_machines?.includes(machine.id) &&
+    (cfg.camera || cfg.upload)
+  ) {
+    return { ...machine, settings: { ...cfg, esp: false } };
+  }
 }
 export function ManualTest({
   target,
@@ -169,7 +180,8 @@ export function ManualTest({
   active: boolean;
 }) {
   const cfg = target.settings;
-  const [method, setMethod] = useState<Method>(),
+  const [localModel, chooseModel] = useState<string>(),
+    [method, setMethod] = useState<Method>(),
     [camera, setCamera] = useState(false),
     [scan, setScan] = useState<ScanData>(),
     [problem, fail] = useState(""),
@@ -230,7 +242,11 @@ export function ManualTest({
       setScan(data);
       await new Promise((resolve) => setTimeout(resolve, 55));
       if (version.current !== current) return;
-      const result = await predict(image, cfg);
+      const result = await predict(
+        image,
+        cfg,
+        k === "esp" ? cfg.model : (localModel ?? cfg.model),
+      );
       if (version.current === current) setScan({ ...data, result });
     } catch (e: any) {
       if (version.current === current) {
@@ -257,15 +273,29 @@ export function ManualTest({
   }
   return (
     <section className="card stack testPanel">
-      <div className="line">
+      <div className="line wrap">
         <h3 className="flex">
           <FlaskConical size={19} />
-          Manual testing
+          {__OFFLINE_DEMO__ ? "Manual testing" : "Test a photo"}
         </h3>
-        {!active && <small>Test only</small>}
+        {!__OFFLINE_DEMO__ && (cfg.upload || cfg.camera) && !active ? (
+          <select
+            className="photoModel"
+            aria-label="Photo model"
+            value={localModel ?? cfg.model}
+            onChange={(e) => chooseModel(e.target.value)}
+          >
+            <option value="11">YOLO11n</option>
+            <option value="26">YOLO26n</option>
+          </select>
+        ) : (
+          !active && <small>Test only</small>
+        )}
       </div>
       <p className="hint">
-        Scan one item. Test scans never move motors or earn points.
+        {__OFFLINE_DEMO__
+          ? "Scan one item. Test scans never move motors or earn points."
+          : "Photograph one item at a time. YOLO runs on this device. Tests don’t move the machine or earn points."}
       </p>
       {cfg.upload && (
         <input
@@ -299,7 +329,11 @@ export function ManualTest({
           {problem}
         </p>
       )}
-      {busy && !scan && <p role="status">Waiting for the camera…</p>}
+      {busy && !scan && (
+        <p role="status">
+          {method === "esp" ? "Waiting for the camera…" : "Preparing photo…"}
+        </p>
+      )}
       {!busy && (
         <div className="testActions">
           {cfg.esp && (
@@ -313,7 +347,10 @@ export function ManualTest({
             </button>
           )}
           {cfg.camera && (
-            <button className="secondary" onClick={() => choose("camera")}>
+            <button
+              className={__OFFLINE_DEMO__ ? "secondary" : "primary"}
+              onClick={() => choose("camera")}
+            >
               <Camera />
               Camera
             </button>

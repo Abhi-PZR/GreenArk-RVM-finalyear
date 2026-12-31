@@ -199,7 +199,7 @@ function Controls({ timing }: { timing: boolean }) {
         <p>
           {timing
             ? "All times are in seconds. Changes apply to new sessions. The open lid response clock starts when access is granted. Safety interlocks remain active."
-            : "Manual tests never earn points or move the motors. Turning off testing mode hides all three test buttons. Automatic capture is independent."}
+            : "Manual tests never earn points or move the motors. Turning off testing mode hides all three test buttons. Selected photo testers can only use their own camera or files. Automatic capture is independent."}
         </p>
         {!timing && (
           <>
@@ -248,6 +248,9 @@ function Controls({ timing }: { timing: boolean }) {
                       onChange={(e) => update("testAccess", e.target.value)}
                     >
                       <option value="admin">Administrators only</option>
+                      <option value="photo">
+                        Administrators and selected photo testers
+                      </option>
                       <option value="staff">
                         Administrators and cleaning staff
                       </option>

@@ -130,6 +130,7 @@ export type User = {
   name: string;
   role: string;
   suspended: boolean;
+  photo_test_machines?: string[];
 };
 export type Deposit = {
   id: string;

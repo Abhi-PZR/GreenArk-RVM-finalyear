@@ -28,7 +28,7 @@ import {
 import { Item } from "./Art";
 import { Capture, MaterialPicker } from "./ui";
 import { connect } from "./link";
-import { ManualTest, Report, ScanData, canTest } from "./Scan";
+import { ManualTest, Report, ScanData, testTarget } from "./Scan";
 import { Countdown } from "./Countdown";
 import { ready, predict } from "./vision";
 type Phase =
@@ -182,10 +182,9 @@ export function MachinePage({
       ? selectedMachine
       : s.machines.find((v) => v.id === m.id);
   const display = target?.settings || m.settings;
-  const testsAllowed =
-    !!target &&
-    canTest(target, user.role) &&
-    ["connect", "ready"].includes(phase);
+  const permitted = target && testTarget(target, user);
+  const testsAllowed = !!permitted && ["connect", "ready"].includes(phase);
+  const missingBridge = !sim && !bridge;
   useEffect(() => {
     if (!testsAllowed) testingMode(false);
   }, [testsAllowed]);
@@ -554,6 +553,15 @@ export function MachinePage({
       say("");
     } else go("home");
   }
+  const panel = permitted && testsAllowed && (
+    <ManualTest
+      key={permitted.id}
+      target={permitted}
+      active={testing}
+      begin={beginTest}
+      done={() => testingMode(false)}
+    />
+  );
   return (
     <div className="stack narrow session">
       {!sandbox && (
@@ -562,30 +570,48 @@ export function MachinePage({
           Back to home
         </button>
       )}
+      {missingBridge && panel}
       {!testing &&
         (phase === "connect" ? (
           <section className="card stack">
             <div className="line">
-              <h2>{sandbox ? "Machine simulator" : titles.connect}</h2>
-              <Monitor />
+              <h2>
+                {sandbox
+                  ? "Machine simulator"
+                  : missingBridge
+                    ? "Machine deposits"
+                    : titles.connect}
+              </h2>
+              {missingBridge ? (
+                <span className="tag offlineStatus">
+                  <WifiOff size={14} /> Offline
+                </span>
+              ) : (
+                <Monitor />
+              )}
             </div>
             <p>
               {sim
                 ? "Simulation only. No hardware will move or issue rewards."
-                : "Use the name or QR code on your GreenArk machine."}
+                : missingBridge
+                  ? "Deposits are unavailable until the machine is connected."
+                  : "Use the name or QR code on your GreenArk machine."}
             </p>
             <form
               className="stack"
               onSubmit={(e) => {
                 e.preventDefault();
-                join();
+                if (!missingBridge) join();
               }}
             >
               <label>
                 Machine name
                 <input
                   value={input}
-                  onChange={(e) => type(e.target.value)}
+                  onChange={(e) => {
+                    type(e.target.value);
+                    say("");
+                  }}
                   required
                   placeholder="machine1"
                 />
@@ -610,9 +636,16 @@ export function MachinePage({
                   {message}
                 </p>
               )}
-              <button className="primary">
-                Connect & start <ArrowRight />
-              </button>
+              {missingBridge && input.trim() && !selectedMachine && (
+                <p role="status" className="hint">
+                  Check the machine name printed on its label.
+                </p>
+              )}
+              {!missingBridge && (
+                <button className="primary">
+                  Connect & start <ArrowRight />
+                </button>
+              )}
               <button
                 type="button"
                 className="secondary"
@@ -805,15 +838,7 @@ export function MachinePage({
             </section>
           </>
         ))}
-      {target && testsAllowed && (
-        <ManualTest
-          key={target.id}
-          target={target}
-          active={testing}
-          begin={beginTest}
-          done={() => testingMode(false)}
-        />
-      )}
+      {!missingBridge && panel}
     </div>
   );
 }

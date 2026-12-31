@@ -1556,6 +1556,19 @@ th {
 .testPanel h3 svg {
   color: var(--main);
 }
+.tag.offlineStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  background: var(--bg);
+}
+.testPanel .photoModel {
+  width: auto;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 8px 10px;
+}
 .testActions {
   display: flex;
   gap: 9px;

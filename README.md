@@ -33,6 +33,21 @@ Open Start Machine and enter machine1. The standalone demo has Camera and Upload
 
 Admin → Machine settings controls the master testing mode, each image source, tester access, image visibility, scan animation and report details. Save & apply updates that machine. Manual tests pause the demo countdown and keep balances and bin levels unchanged. Starting a manual test after gaining access to a live machine releases that session. Start an ESP32 bench test from the connection page before joining. Use camera/README.md to set up a standalone ESP32-CAM.
 
+### Testing photos with a member account
+
+A verified member can test photos without staff rights or an MQTT bridge. In the Supabase SQL Editor, the project owner can add a single machine ID to a verified member's list after replacing the address below. To revoke it use `array_remove(p.photo_test_machines, 'machine1')` instead of `array_append` and remove the final condition.
+
+    update public.profiles p
+    set photo_test_machines = array_append(p.photo_test_machines, 'machine1')
+    from auth.users u
+    where p.id = u.id and u.email_confirmed_at is not null and u.deleted_at is null
+      and not p.suspended and lower(u.email) = lower('replace-with-verified-email')
+      and not ('machine1' = any(p.photo_test_machines));
+
+For that machine, choose **Administrators and selected photo testers** under Admin → Machine settings → Testing access. Enable YOLO testing mode and the desired upload and camera switches. Members can't grant themselves access. The existing switches can hide either button or all tests. The photo permission grants no ESP32 capture or management privileges.
+
+Open Start Machine or `/?machine=machine1#machine`. Use Test a photo directly. The model selector affects only local scans. When the bridge is missing, the page shows the machine as offline and keeps the authorized scanner available. No session is created by testing. For a local regression check, serve the production build at 127.0.0.1:4173 and run `python3 tests/photos.py /path/to/can.jpg`. The test uses local account fixtures with real model files.
+
 On live accounts the manual panel defaults to hidden. With a commissioned controller, an IR event followed by confirmation of one item and a closed lid triggers a photo. The active browser receives it over the bridge and classifies it locally. The bridge evaluates the three scores and requests sorting. Only a confirmed drop awards points. The expected bin is an estimate from the available fill readings. Actual routing belongs to the controller. The app does not save the photo to Supabase or local storage. Hiding the photo affects the display only. The signed-in user's browser still receives image data for inference. Use a fixed camera pointed only inside the chamber.
 
 Admin → Timing & automation adjusts the following defaults in seconds.
@@ -51,7 +66,7 @@ Back to home or Cancel session before the first item skips the reward screen. Th
 
 ## Supabase
 
-The preconfigured browser uses the publishable project URL and key for greenark_supabase-finalyear. Override them in .env.local using .env.example and rebuild to change projects. Never put privileged credentials in VITE_ variables. The two SQL migrations have already been applied to the selected project. For a fresh project, use the migrations in order. Emails, passwords and verification are handled by Supabase Auth.
+The preconfigured browser uses the publishable project URL and key for greenark_supabase-finalyear. Override them in .env.local using .env.example and rebuild to change projects. Never put privileged credentials in VITE_ variables. The three SQL migrations have already been applied to the selected project. For a fresh project, use the migrations in order. Emails, passwords and verification are handled by Supabase Auth.
 
 Set the Auth Site URL and allowlisted callback URLs to the real website origin for verification and recovery before opening registration. Use Sign in → Create account and verify the email. No user gets admin by default. A trusted project owner can promote their own confirmed account using the Supabase SQL Editor after substituting their exact address:
 
