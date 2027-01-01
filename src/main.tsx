@@ -42,6 +42,7 @@ import { Modal, Heading, Empty } from "./ui";
 import { History, Home, Rewards, Leaderboard } from "./Home";
 import { lazy, Suspense } from "react";
 const Admin = lazy(() => import("./Admin").then((m) => ({ default: m.Admin })));
+import { testEvent } from "./testEvents";
 import { MachinePage } from "./Machine";
 import type { Session } from "@supabase/supabase-js";
 function Brand() {
@@ -398,6 +399,7 @@ function App() {
   ref.current = key;
   const go = (p: string) => {
     show("");
+    if (p === "machine" && machine) testEvent(machine, "START_MACHINE");
     location.hash = p;
   };
   function set(patch: Partial<State>) {
@@ -429,7 +431,20 @@ function App() {
     }
     const { data: listener } = db.auth.onAuthStateChange((event, next) => {
       login(next);
-      if (event === "SIGNED_IN" && !ref.current && !qrMachine) go("home");
+      if (
+        next &&
+        !ref.current &&
+        (event === "SIGNED_IN" ||
+          (event === "INITIAL_SESSION" &&
+            (qrMachine || current() === "machine")))
+      ) {
+        history.replaceState(
+          null,
+          "",
+          location.pathname + location.search + "#home",
+        );
+        route("home");
+      }
       if (event === "PASSWORD_RECOVERY")
         setTimeout(() => show("Update password"), 100);
       else if (event === "SIGNED_IN")
@@ -450,7 +465,6 @@ function App() {
       return;
     }
     refresh();
-    if (qrMachine) go("machine");
     const timer = setInterval(refresh, 15000);
     const channel = db
       .channel("dashboard:" + key)

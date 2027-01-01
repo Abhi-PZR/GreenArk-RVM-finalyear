@@ -33,6 +33,7 @@ export function Report({
   assigned,
   manual = false,
   confirmed = false,
+  stage,
 }: {
   scan: ScanData;
   cfg: Settings;
@@ -40,6 +41,7 @@ export function Report({
   assigned?: string;
   manual?: boolean;
   confirmed?: boolean;
+  stage?: string;
 }) {
   const r = scan.result,
     running = !r && !scan.error;
@@ -76,7 +78,7 @@ export function Report({
       ) : running ? (
         <div role="status" className="flex">
           <span className="spinner" />
-          Scanning with YOLO…
+          {stage || "Scanning with YOLO…"}
         </div>
       ) : r && cfg.showReport ? (
         <div className="scanResult stack enter">
@@ -238,7 +240,7 @@ export function ManualTest({
     try {
       request.current = new AbortController();
       const image =
-        path || (await testCapture(target.id, request.current.signal));
+        path || (await testCapture(target.id, request.current.signal, cfg));
       if (version.current !== current) return;
       const data = {
         image,

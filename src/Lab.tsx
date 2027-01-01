@@ -84,7 +84,7 @@ export function Lab() {
       request.current = new AbortController();
       const src =
         path === "esp"
-          ? await testCapture(machine.id, request.current.signal)
+          ? await testCapture(machine.id, request.current.signal, cfg)
           : path;
       preview(src);
       const items: Result[] = [];

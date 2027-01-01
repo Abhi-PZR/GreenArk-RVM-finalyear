@@ -1674,7 +1674,7 @@ th {
   display: grid;
   place-items: center;
 }
-.timerCircle svg {
+.timerCircle > svg {
   position: absolute;
   inset: 0;
   fill: none;
@@ -1925,4 +1925,169 @@ th {
 .deviceStatus .line {
   flex-wrap: wrap;
   gap: 4px 10px;
+}
+
+.testFlow {
+  max-width: 540px;
+}
+.testFlow > .link {
+  align-self: flex-start;
+}
+.testFlow .flowStep {
+  text-align: center;
+  align-items: stretch;
+  padding-top: 8px;
+  gap: 16px;
+}
+.flowStep .spinner,
+.testBadge {
+  align-self: center;
+}
+.flowStep p {
+  max-width: 39ch;
+  margin: 0 auto;
+}
+.testProgress {
+  display: flex;
+  gap: 6px;
+}
+.testProgress i {
+  height: 6px;
+  border-radius: 6px;
+  flex: 1;
+  background: var(--line);
+}
+.testProgress .counted {
+  background: var(--main);
+}
+.testFlow .scanReport,
+.testFlow .scanChoices {
+  text-align: left;
+}
+.testFlow .scanReport img {
+  max-height: 245px;
+}
+.scanChoices label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.scanChoices select {
+  width: auto;
+}
+.clockAction {
+  flex-direction: column;
+  margin: 8px 0;
+}
+.clockAction .timerCircle {
+  width: 154px;
+  height: 154px;
+}
+.clockAction .timerCircle > svg {
+  pointer-events: none;
+  stroke-width: 1.6;
+}
+.clockAction .lidAction {
+  width: 114px;
+  height: 114px;
+  border-radius: 50%;
+  flex-direction: column;
+  font-size: 16px;
+  font-weight: 750;
+}
+.clockAction .lidAction {
+  color: white;
+  background: var(--btn);
+}
+.clockAction[data-color="amber"] .lidAction {
+  background: #965100;
+}
+.clockAction[data-color="red"] .lidAction {
+  background: #ae3220;
+}
+.clockAction .lidAction .lucide {
+  width: 27px;
+  height: 27px;
+}
+.testBadge {
+  width: 66px;
+  height: 66px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--main);
+}
+.testBadge svg {
+  width: 31px;
+  height: 31px;
+}
+.testTotal {
+  font-size: 28px;
+  color: var(--main);
+}
+
+.timingGroups h3 {
+  color: var(--main);
+  padding: 8px 0 6px;
+}
+.timeControl {
+  padding: 12px 0;
+}
+.timeControl + .timeControl {
+  border-top: 1px solid var(--line);
+}
+.timeControl .icon {
+  width: 30px;
+  height: 30px;
+}
+.timeControl .line label {
+  font-weight: 650;
+}
+.timeInputs {
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) 142px 40px;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+}
+.timeInputs input[type="range"] {
+  width: 100%;
+  margin: 0;
+}
+.numberControls {
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.numberControls input[type="number"] {
+  width: 100%;
+  text-align: center;
+  padding: 8px 2px;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  appearance: textfield;
+}
+.numberControls input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.numberControls button {
+  color: var(--main);
+  min-height: 40px;
+}
+@media (max-width: 465px) {
+  .timeInputs {
+    grid-template-columns: minmax(50px, 1fr) 124px 34px;
+    gap: 8px;
+  }
+  .numberControls {
+    grid-template-columns: 35px 1fr 35px;
+  }
+  .timeInputs small {
+    font-size: 11px;
+  }
 }

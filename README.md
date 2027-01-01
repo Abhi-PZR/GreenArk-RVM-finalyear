@@ -1,6 +1,8 @@
 # GreenArk Hybrid · web edition
 
-React / Vite website with Supabase, two trained 320 px ONNX classifiers and direct EMQX notifications. No Render service is required. See [machine1 setup](direct/README.md) for credentials, device permissions, ESP32-CAM firmware and the controller network bench. Actuator integration and physical commissioning remain separate work.
+[Software test setup for machine1](direct/SOFTWARE.md) · [Hardware setup](direct/README.md)
+
+React / Vite website with Supabase, two trained 320 px ONNX classifiers, a Vercel Function for isolated test messages and direct EMQX notifications for hardware. No Render service is required. See [machine1 setup](direct/README.md) for credentials, device permissions, ESP32-CAM firmware and the controller network bench. Actuator integration and physical commissioning remain separate work.
 
 ## Run locally
 
@@ -31,7 +33,7 @@ Run `npm run demo` and open `dist-demo/GreenArk-Demo.html` locally. Only the sta
 
 Open Start Machine and enter machine1. The standalone demo has Camera and Upload image enabled. Use either on the connection page or before opening the lid. Upload a photo with one complete object. The full demo and web build run the selected YOLO model on your device. The quick preview contains only the interface. Compare YOLO11n and YOLO26n under Admin → YOLO testing lab. Confidence is the model score for that photo. It does not measure overall accuracy.
 
-Admin → Machine settings controls the master testing mode, each image source, tester access, image visibility, scan animation and report details. Save & apply updates that machine. Manual tests pause the demo countdown and keep balances and bin levels unchanged. Starting a manual test after gaining access to a live machine releases that session. Start an ESP32 bench test from the connection page before joining. Use [the direct setup guide](direct/README.md) for the camera.
+Admin → Machine settings controls the master testing mode, each image source, tester access, image visibility, scan animation and report details. Save & apply updates that machine. Manual tests pause the demo countdown and keep balances and bin levels unchanged. In the hosted site, the software scanning page and admin lab support authorized testing. Use [the direct setup guide](direct/README.md) for the camera.
 
 ### Testing photos with a member account
 
@@ -46,7 +48,7 @@ A verified member can test photos without staff rights or an MQTT bridge. In the
 
 For that machine, choose **Administrators and selected photo testers** under Admin → Machine settings → Testing access. Enable YOLO testing mode and the desired upload and camera switches. Members can't grant themselves access. The existing switches can hide either button or all tests. The photo permission grants no ESP32 capture or management privileges.
 
-Open Start Machine or `/?machine=machine1#machine`. Use Test a photo directly. The model selector affects only local scans. When the device heartbeat is missing, the page shows the machine as offline and keeps the authorized scanner available. Phone and upload tests create no session. For a local regression check, serve the production build at 127.0.0.1:4173 and run `python3 tests/photos.py /path/to/can.jpg`. The test uses local account fixtures with real model files.
+Open Start Machine or `/?machine=machine1#machine`. Sign in to Home, click Start Machine, confirm the ID, then choose Open lid. Choose Camera or Upload image on the scanning page. The model selector affects only local scans. Software mode uses a separate temporary turn with no physical credits or claims. For a local regression check, serve the production build at 127.0.0.1:4173 and run `python3 tests/photos.py /path/to/can.jpg`. The test uses local account fixtures with real model files.
 
 On live accounts the manual panel defaults to hidden. With a commissioned controller, an IR event followed by confirmation of one item and a closed lid triggers a photo. The active browser receives it through Supabase and classifies it locally. A database function checks the three scores and requests sorting. Only a confirmed drop awards points. The expected bin is an estimate from the available fill readings. Actual routing belongs to the controller. ESP32 frames use temporary private storage in Supabase. See the direct guide for expiry and deletion. Hiding the photo affects the display only. The signed-in user's browser still receives image data for inference. Use a fixed camera pointed only inside the chamber.
 
@@ -66,7 +68,7 @@ Back to home or Cancel session before the first item skips the reward screen. Th
 
 ## Supabase
 
-The preconfigured browser uses the publishable project URL and key for greenark_supabase-finalyear. Override them in .env.local using .env.example and rebuild to change projects. Never put privileged credentials in VITE_ variables. The four SQL migrations have already been applied to the selected project. For a fresh project, use the migrations in order. Emails, passwords and verification are handled by Supabase Auth.
+The preconfigured browser uses the publishable project URL and key for greenark_supabase-finalyear. Override them in .env.local using .env.example and rebuild to change projects. Never put privileged credentials in VITE_ variables. The five SQL migrations have already been applied to the selected project. For a fresh project, use the migrations in order. Emails, passwords and verification are handled by Supabase Auth.
 
 Set the Auth Site URL and allowlisted callback URLs to the real website origin for verification and recovery before opening registration. Use Sign in → Create account and verify the email. No user gets admin by default. A trusted project owner can promote their own confirmed account using the Supabase SQL Editor after substituting their exact address:
 
@@ -79,7 +81,7 @@ Refresh after promotion. Only an admin can register machines, change settings, s
 
 ## Hardware boundary
 
-The browser receives only a dedicated publish-only wake login for paired sessions. Device secrets stay on the boards. Supabase checks requests and physical confirmations. Only the optional legacy configuration with VITE_BRIDGE_URL uses an always-on Node server, documented in bridge/README.md. This software is a prototype. Do not attach motors until interlocks and physical emergency stops are independently validated. Keep reward dispensing disabled. A modified client can forge AI scores. Optical classification alone is insufficient proof for high-value rewards.
+In hardware mode the browser receives only a dedicated publish-only wake login for paired sessions. Device secrets stay on the boards. Supabase checks requests and physical confirmations. Only the optional legacy configuration with VITE_BRIDGE_URL uses an always-on Node server, documented in bridge/README.md. This software is a prototype. Do not attach motors until interlocks and physical emergency stops are independently validated. Keep reward dispensing disabled. A modified client can forge AI scores. Optical classification alone is insufficient proof for high-value rewards.
 
 ## Checks and model notes
 

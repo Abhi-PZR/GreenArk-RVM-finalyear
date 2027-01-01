@@ -1,0 +1,2 @@
+username,topic,action,access
+machine1-web-test,greenark/machine1/test/events,pubsub,allow

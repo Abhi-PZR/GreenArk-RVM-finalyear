@@ -36,6 +36,10 @@ export const limits: Record<
   capture: ["Capture delay", 1, 0, 5, "s", 0.5],
   inference: ["YOLO response timeout", 10, 3, 30],
   retry: ["Recapture delay", 2, 1, 10],
+  scanTime: ["Minimum scan animation", 1.5, 0, 5, "s", 0.5],
+  resultTime: ["Classification result", 3, 1, 15],
+  ledOff: ["Interior light shutdown delay", 3, 0, 30],
+  reconnect: ["MQTT reconnection interval", 3, 1, 30],
   position: ["Bin positioning timeout", 5, 2, 15],
   tray: ["Tray hold", 2, 0.5, 5, "s", 0.5],
   returnTime: ["Tray return timeout", 3, 1, 10],
@@ -62,11 +66,8 @@ export const limits: Record<
   retries: ["Connection retries", 3, 0, 5, "tries"],
   volume: ["Sound volume", 65, 0, 100, "%"],
 };
-export const timingKeys = Object.keys(limits).slice(
-  0,
-  Object.keys(limits).indexOf("maximum"),
-);
 export const switches: Record<string, string> = {
+  hardwareRequired: "Require connected hardware",
   automatic: "Automatic IR detection",
   lab: "YOLO testing mode",
   esp: "ESP32 test capture",
@@ -92,6 +93,7 @@ export const switches: Record<string, string> = {
 export type Settings = Record<string, any>;
 export const defaults: Settings = {
   ...Object.fromEntries(Object.entries(limits).map(([k, v]) => [k, v[1]])),
+  hardwareRequired: true,
   automatic: true,
   lab: false,
   esp: false,

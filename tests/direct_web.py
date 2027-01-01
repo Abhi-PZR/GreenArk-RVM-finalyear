@@ -124,7 +124,9 @@ with sync_playwright() as pw:
     page.route_web_socket("**/*",socket)
     try:
         page.goto(base+"?machine=machine1#machine")
-        for label in ["Connect & start","Open lid","End session","Claim reward"]:
+        page.wait_for_url("**#home")
+        page.wait_for_timeout(600)
+        for label in ["Start Machine","Connect & start","Open lid","End session","Claim reward"]:
             page.get_by_role("button",name=label,exact=True).click()
         page.get_by_text("Reward collected",exact=True).first.wait_for()
         page.wait_for_url("**#home",timeout=6000)

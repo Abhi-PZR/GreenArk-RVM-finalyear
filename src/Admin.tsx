@@ -1,4 +1,5 @@
-import { timingKeys } from "./data";
+import { Timing, timedKeys } from "./Timing";
+
 import { MonitorPanel } from "./MonitorPanel";
 import { useState, useEffect } from "react";
 import {
@@ -135,7 +136,9 @@ function useManage() {
         await refresh();
       }
       notify(
-        op === "save" && !__OFFLINE_DEMO__
+        op === "save" &&
+          !__OFFLINE_DEMO__ &&
+          payload.settings?.hardwareRequired !== false
           ? "Saved · device sync pending"
           : "Saved successfully",
       );
@@ -153,9 +156,9 @@ function Controls({ timing }: { timing: boolean }) {
     [revision, rev] = useState(m.revision),
     [busy, wait] = useState(false);
   const update = (k: string, v: any) => change({ ...draft, [k]: v });
-  const keys = Object.keys(limits).filter(
-    (k) => timingKeys.includes(k) === timing,
-  );
+  const keys = timing
+    ? timedKeys
+    : Object.keys(limits).filter((k) => !timedKeys.includes(k));
   const invalid = Object.entries(limits).some(
     ([k, [, , lo, hi]]) =>
       typeof draft[k] !== "number" || draft[k] < lo || draft[k] > hi,
@@ -192,15 +195,17 @@ function Controls({ timing }: { timing: boolean }) {
             v{m.revision} ·{" "}
             {__OFFLINE_DEMO__
               ? "Simulated"
-              : m.applied === m.revision
-                ? "Applied"
-                : "Awaiting device"}
+              : directMode && !cfg.hardwareRequired
+                ? "Software test"
+                : m.applied === m.revision
+                  ? "Applied"
+                  : "Awaiting device"}
           </span>
         </div>
         <p>
           {timing
-            ? "All times are in seconds. Changes apply to new sessions. The open lid response clock starts when access is granted. Safety interlocks remain active."
-            : "Manual tests never earn points or move the motors. Turning off testing mode hides all three test buttons. Selected photo testers can only use their own camera or files. Automatic capture is independent."}
+            ? "Times are in seconds. Save to apply changes to new sessions. Motor and sensor settings require a compatible controller."
+            : "Software tests use a separate MQTT topic and temporary points. Enable hardware requirements for physical deposits. Only authorized testers see enabled photo inputs."}
         </p>
         {!timing && (
           <>
@@ -216,7 +221,12 @@ function Controls({ timing }: { timing: boolean }) {
                 "showModel",
                 "showBin",
               ],
-              "Machine operation": ["automatic", "tokens", "maintenance"],
+              "Machine operation": [
+                ...(directMode ? ["hardwareRequired"] : []),
+                "automatic",
+                "tokens",
+                "maintenance",
+              ],
               "Feedback & diagnostics": [
                 "sound",
                 "haptics",
@@ -285,43 +295,47 @@ function Controls({ timing }: { timing: boolean }) {
             </div>
           </>
         )}
-        <div>
-          {keys.map((k) => {
-            const [title, , min, max, unit = "s", step = 1] = limits[k];
-            return (
-              <div key={k} className="row range">
-                <label htmlFor={k}>
-                  {title}
-                  <small>
-                    {min} – {max} {unit}
-                  </small>
-                </label>
-                <input
-                  type="range"
-                  min={min}
-                  max={max}
-                  step={step}
-                  aria-label={title + " slider"}
-                  value={draft[k]}
-                  onChange={(e) => update(k, +e.target.value)}
-                />
-                <input
-                  type="number"
-                  id={k}
-                  required
-                  min={min}
-                  max={max}
-                  step={step}
-                  value={draft[k]}
-                  onChange={(e) =>
-                    update(k, e.target.value === "" ? "" : +e.target.value)
-                  }
-                />
-                <span>{unit}</span>
-              </div>
-            );
-          })}
-        </div>
+        {timing ? (
+          <Timing draft={draft} update={update} />
+        ) : (
+          <div>
+            {keys.map((k) => {
+              const [title, , min, max, unit = "s", step = 1] = limits[k];
+              return (
+                <div key={k} className="row range">
+                  <label htmlFor={k}>
+                    {title}
+                    <small>
+                      {min} – {max} {unit}
+                    </small>
+                  </label>
+                  <input
+                    type="range"
+                    min={min}
+                    max={max}
+                    step={step}
+                    aria-label={title + " slider"}
+                    value={draft[k]}
+                    onChange={(e) => update(k, +e.target.value)}
+                  />
+                  <input
+                    type="number"
+                    id={k}
+                    required
+                    min={min}
+                    max={max}
+                    step={step}
+                    value={draft[k]}
+                    onChange={(e) =>
+                      update(k, e.target.value === "" ? "" : +e.target.value)
+                    }
+                  />
+                  <span>{unit}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
       <div className="card savebar">
         {warning && <p className="error">{warning}</p>}
@@ -340,7 +354,7 @@ function Controls({ timing }: { timing: boolean }) {
                     (timing
                       ? keys
                       : Object.keys(defaults).filter(
-                          (k) => !timingKeys.includes(k),
+                          (k) => !timedKeys.includes(k),
                         )
                     ).map((k) => [k, defaults[k]]),
                   ),
@@ -608,12 +622,14 @@ function Details({ tab }: { tab: string }) {
         <b>
           {__OFFLINE_DEMO__
             ? "Simulation · broker disconnected"
-            : directMode
-              ? "Direct MQTT · " +
-                (online(m) ? "Controller online" : "Controller offline")
-              : online(m)
-                ? "Machine reporting"
-                : "No fresh heartbeat"}
+            : directMode && !m.settings.hardwareRequired
+              ? "Software test · EMQX"
+              : directMode
+                ? "Direct MQTT · " +
+                  (online(m) ? "Controller online" : "Controller offline")
+                : online(m)
+                  ? "Machine reporting"
+                  : "No fresh heartbeat"}
         </b>
         {Object.entries({
           ...(directMode

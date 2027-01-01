@@ -1,3 +1,5 @@
+import { SoftwareSession } from "./SoftwareSession";
+import { software, testEvent } from "./testEvents";
 import { recordSimulation } from "./MonitorPanel";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -130,6 +132,7 @@ export function MachinePage({
   const { s, user, machine, select, go, set, refresh, notify } = useApp(),
     sim = __OFFLINE_DEMO__;
   const [m, pick] = useState<Machine>(machine),
+    [testMachine, setTestMachine] = useState<Machine>(),
     [input, type] = useState(
       new URLSearchParams(location.search).get("machine") || machine.id,
     ),
@@ -184,9 +187,12 @@ export function MachinePage({
       : s.machines.find((v) => v.id === m.id);
   const display = target?.settings || m.settings;
   const permitted = target && testTarget(target, user);
-  const testsAllowed = !!permitted && ["connect", "ready"].includes(phase);
+  const testsAllowed =
+    sim && !!permitted && ["connect", "ready"].includes(phase);
+  const softwareMode = software(selectedMachine);
   const unavailable =
     directMode &&
+    !softwareMode &&
     (!selectedMachine ||
       !online(selectedMachine) ||
       !selectedMachine.control_enabled ||
@@ -241,6 +247,11 @@ export function MachinePage({
     );
     if (!target) {
       say("Machine not found. Check the name printed on its label.");
+      return;
+    }
+    if (software(target) && !target.settings.maintenance) {
+      select(target.id);
+      setTestMachine(target);
       return;
     }
     if (target.settings.maintenance || !target.settings.automatic) {
@@ -348,6 +359,7 @@ export function MachinePage({
             move("fault");
           }
         },
+        target.settings,
       );
       if (!alive.current) {
         sock.close();
@@ -584,6 +596,7 @@ export function MachinePage({
       say("");
     } else go("home");
   }
+  if (testMachine) return <SoftwareSession initial={testMachine} />;
   const panel = permitted && testsAllowed && (
     <ManualTest
       key={permitted.id}
@@ -627,19 +640,22 @@ export function MachinePage({
             <p>
               {sim
                 ? "Simulation only. No hardware will move or issue rewards."
-                : unavailable
-                  ? selectedMachine && heartbeat
-                    ? !selectedMachine.control_enabled
-                      ? "Controller connected for bench testing. Deposits are disabled."
-                      : !online(selectedMachine)
-                        ? "Waiting for the controller to be ready."
-                        : !cameraOnline(selectedMachine)
-                          ? "Waiting for the ESP32 camera."
-                          : "Waiting for the controller to confirm settings."
-                    : "Deposits are unavailable until the machine is connected."
-                  : "Use the name or QR code on your GreenArk machine."}
+                : softwareMode
+                  ? "Confirm the machine name or scan its QR code to start a software test."
+                  : unavailable
+                    ? selectedMachine && heartbeat
+                      ? !selectedMachine.control_enabled
+                        ? "Controller connected for bench testing. Deposits are disabled."
+                        : !online(selectedMachine)
+                          ? "Waiting for the controller to be ready."
+                          : !cameraOnline(selectedMachine)
+                            ? "Waiting for the ESP32 camera."
+                            : "Waiting for the controller to confirm settings."
+                      : "Deposits are unavailable until the machine is connected."
+                    : "Use the name or QR code on your GreenArk machine."}
             </p>
             {directMode &&
+              !softwareMode &&
               selectedMachine &&
               (permitted || user.role === "admin") && (
                 <div className="deviceStatus" aria-label="Device connections">
@@ -712,7 +728,10 @@ export function MachinePage({
               <button
                 type="button"
                 className="secondary"
-                onClick={() => scan(true)}
+                onClick={() => {
+                  if (selectedMachine) testEvent(selectedMachine, "SCAN_QR");
+                  scan(true);
+                }}
               >
                 <ScanLine />
                 Scan machine QR

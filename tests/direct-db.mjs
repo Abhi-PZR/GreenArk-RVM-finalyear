@@ -8,7 +8,7 @@ export default async function exercise(db) {
     (await db.query(sql, args)).rows[0]?.v;
   await db.query("insert into auth.users(id) values ($1),($2),($3)", [a, b, c]);
   await db.exec(
-    'update public.machines set settings=settings||\'{"tokens":true,"lab":true,"esp":true,"testAccess":"photo"}\'::jsonb',
+    'update public.machines set settings=settings||\'{"hardwareRequired":true,"tokens":true,"lab":true,"esp":true,"testAccess":"photo"}\'::jsonb',
   );
   await db.query(
     "insert into greenark_iot.provision(machine,controller_hash,camera_hash,allow_control,allow_payout) values('machine1',extensions.digest($1::text,'sha256'),extensions.digest($2::text,'sha256'),true,true)",
@@ -45,7 +45,7 @@ export default async function exercise(db) {
   const status = () =>
     hardware("status", {
       status: "Available",
-      applied: 1,
+      applied: 2,
       safe: true,
       bins: [21, 17, 4, 0],
     });
@@ -62,7 +62,7 @@ export default async function exercise(db) {
   for (let i = 0; i < 2; i++)
     await hardware("status", {
       status: "Available",
-      applied: 1,
+      applied: 2,
       safe: true,
       bins: [83, 26, 2, 0],
     });
@@ -96,7 +96,7 @@ export default async function exercise(db) {
     if (!i) {
       await hardware("status", {
         status: "Available",
-        applied: 1,
+        applied: 2,
         safe: false,
       });
       assert.deepEqual(await take(), {});

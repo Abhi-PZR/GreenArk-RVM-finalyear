@@ -1,5 +1,5 @@
 import type { MqttClient } from "mqtt";
-import { db } from "./data";
+import { db, Settings } from "./data";
 import type { Link } from "./link";
 
 // EMQX Serverless cannot authenticate Supabase JWTs. This dedicated
@@ -29,7 +29,7 @@ function trace(
     }),
   );
 }
-function notifyDevice(machine: string, password: string) {
+function notifyDevice(machine: string, password: string, cfg: Settings) {
   let client: MqttClient | undefined,
     done = false,
     pending = "";
@@ -59,11 +59,39 @@ function notifyDevice(machine: string, password: string) {
         protocolVersion: 5,
         clean: true,
         clientId: "ga-" + crypto.randomUUID(),
-        connectTimeout: 4500,
+        connectTimeout: 1000 * cfg.mqtt,
         queueQoSZero: false,
-        reconnectPeriod: 2500,
+        reconnectPeriod: cfg.retries ? 1000 * cfg.reconnect : 0,
       });
-      client.on("connect", send);
+      let retries = 0;
+      client.on("reconnect", () => {
+        if (++retries > cfg.retries) client?.end(true);
+      });
+      client.on("connect", () => {
+        retries = 0;
+        send();
+      });
+      client.on("packetsend", (p) => {
+        if (cfg.debug && p.cmd === "publish")
+          console.info(
+            "[MQTT] PUBLISH",
+            new Date().toISOString(),
+            machine,
+            p.topic,
+            "check",
+            p.messageId,
+          );
+      });
+      client.on("packetreceive", (p) => {
+        if (cfg.debug && p.cmd === "puback")
+          console.info(
+            "[MQTT] PUBACK",
+            new Date().toISOString(),
+            machine,
+            p.messageId,
+            p.reasonCode || 0,
+          );
+      });
       client.on("error", () =>
         trace(
           machine,
@@ -93,6 +121,7 @@ export function directLink(
   operation: string,
   onEvent: Handler,
   lost: () => void,
+  cfg: Settings,
 ): Link {
   if (!/^[a-z][a-z0-9-]{1,38}$/.test(machine))
     throw Error("Invalid machine ID");
@@ -149,7 +178,8 @@ export function directLink(
           sync,
         )
         .subscribe();
-      if (res.wakePassword) notify = notifyDevice(machine, res.wakePassword);
+      if (res.wakePassword)
+        notify = notifyDevice(machine, res.wakePassword, cfg);
     }
     if (closed) return;
     if (res.exit || res.error) {

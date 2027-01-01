@@ -1,0 +1,20 @@
+# Test GreenArk before the machine is built
+
+1. Open the Greenark deployment in EMQX Cloud. Under **Access Control → All Users** in Authorization, confirm that the final rule denies Publish & Subscribe on `#`. Check for any conflicting exceptions. Leave this fallback in place.
+2. In **Authorization → Username**, import `test-permissions.csv` or add the exact same rule manually. Allow `machine1-web-test` to Publish & Subscribe only on `greenark/machine1/test/events`. Do not grant access to any actuator, wake or camera topics.
+3. In **Authentication → Default Authentication**, import your private `test-login.csv` or add its username and password manually. Keep this file private. The production Vercel project already has the matching credentials. If setting up another deployment, generate a separate strong random password and set MQTT_TEST_USERNAME and MQTT_TEST_PASSWORD as server-side sensitive production variables. Redeploy after changing them. Retire old exposed credentials in EMQX and disconnect obsolete clients.
+4. Open the [website](https://greenark-rvm-finalyear.vercel.app/) and sign in with a verified photo tester or administrator account. Open the browser console and filter for MQTT. Click **Start Machine**, enter **machine1**, choose **Connect & start**, then **Open lid** before the timer ends.
+5. Select **Camera** or **Upload image**, provide one item, and review the YOLO result. Continue or end the session. Claim any test points and wait for Home. The website does not require a board to perform these steps.
+
+The website logs QUEUED when an event is scheduled. A Vercel Function authenticates the member through Supabase, checks the machine's test mode and rate limit, and sends a short-lived MQTT 5 message with QoS 1. PUBLISH records transmission, PUBACK confirms broker acceptance and RECEIVED identifies a matching subscription echo. An echo does not mean a device moved. FAILED or a missing echo means you should check the credentials, permissions or network. The software flow remains usable on a broker error. No technical messages appear on the dashboard.
+
+## Administration
+
+- In **Admin → Machine settings** keep **Require connected hardware** off for software testing. Turn on YOLO testing mode and select the permitted photo sources and testing audience. Only assigned accounts have photo access. The test-only login cannot control the physical system.
+- In **Admin → Timing & automation** adjust the values and choose **Save & apply**. Timings apply to new turns. In software mode, the inactivity timer leaves time for selecting the photo. The physical lid timeout, motor timings and sensor intervals are for the eventual controller. Software detection starts with supplying an image. Delay after detection, camera stabilization and capture delay determine the wait before classification. The idle message carries ledOffSeconds for future lighting support. Reconnect settings apply to the direct persistent MQTT client. The test publisher uses a separate request for each batch and never replays a failed command.
+- The five-item cap, opening countdown, queue handover and test reward screen are independent of real deposits and claims. Expired turns are cleaned on the next request. Phone photos stay in the browser and testing never updates points, rankings or the hardware queue. A new machine needs its own test permission. Keep all broker credentials outside public code.
+- Re-enable hardware requirements only after following the separate device guide. A physical deposit needs paired devices, safety checks and independent drop confirmation.
+
+## Development
+
+Use Node 22 or 24 and run npm ci. Use Vercel dev to serve both the Vite app and /api/test-events. A standalone Vite preview will display the UI but cannot publish through the Vercel Function. Use the numbered migrations in order for a new Supabase project. Keep the server-side Supabase URL and publishable key in api/test-events.js aligned with the client project. The migration opts in only an uncommissioned machine1.

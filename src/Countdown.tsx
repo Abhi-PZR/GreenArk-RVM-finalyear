@@ -1,12 +1,15 @@
+import { LockOpen } from "lucide-react";
 import { useEffect, useState } from "react";
 export function Countdown({
   end,
   seconds,
   label,
+  action,
 }: {
   end: number;
   seconds: number;
   label: string;
+  action?: () => void;
 }) {
   const [now, set] = useState(Date.now);
   useEffect(() => {
@@ -17,9 +20,13 @@ export function Countdown({
     fraction = left / seconds;
   return (
     <div
-      className="countdown"
+      className={"countdown" + (action ? " clockAction" : "")}
       data-color={
-        fraction <= 0.25 ? "red" : fraction <= 0.55 ? "amber" : "green"
+        Math.ceil(left) <= Math.max(1, Math.round(seconds * 0.2))
+          ? "red"
+          : Math.ceil(left) <= Math.round(seconds * 0.6)
+            ? "amber"
+            : "green"
       }
     >
       <div
@@ -40,7 +47,13 @@ export function Countdown({
             strokeLinecap="round"
           />
         </svg>
-        <b>{Math.ceil(left)}</b>
+        {action ? (
+          <button className="lidAction" onClick={action}>
+            <LockOpen /> Open lid
+          </button>
+        ) : (
+          <b>{Math.ceil(left)}</b>
+        )}
       </div>
       <span>
         {label} {Math.ceil(left)}s
