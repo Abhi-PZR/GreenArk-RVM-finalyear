@@ -1,0 +1,5 @@
+username,topic,action,access
+machine1-web-wake,greenark/machine1/wake/controller,pub,allow
+machine1-web-wake,greenark/machine1/wake/camera,pub,allow
+machine1-controller,greenark/machine1/wake/controller,sub,allow
+machine1-camera,greenark/machine1/wake/camera,sub,allow

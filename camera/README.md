@@ -1,3 +1,5 @@
+> Legacy Node gateway mode only. For Vercel without Render, use [the direct device guide](../direct/README.md).
+
 # GreenArk camera for machine1
 
 This PlatformIO project targets an AI Thinker ESP32-CAM with an OV2640 sensor. Check the pin map in src/main.cpp before using another board. This program operates the camera only. It does not drive any lid, tray, bin, or token hardware.

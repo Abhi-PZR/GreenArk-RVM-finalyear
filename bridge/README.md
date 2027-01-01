@@ -1,3 +1,5 @@
+> Legacy Node gateway mode only. For Vercel without Render, use [the direct device guide](../direct/README.md).
+
 # Commissioning notes · machine1
 
 This is a reference WebSocket-to-MQTT adapter for an ESP32 firmware implementation. It was tested against mocks. No live broker connection, ESP32, motor, reward mechanism or physical safety certification is included.

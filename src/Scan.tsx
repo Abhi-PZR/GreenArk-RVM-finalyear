@@ -6,7 +6,16 @@ import {
   FlaskConical,
   RotateCcw,
 } from "lucide-react";
-import { bridge, labels, Machine, Settings, User, types, online } from "./data";
+import {
+  cameraOnline,
+  bridge,
+  labels,
+  Machine,
+  Settings,
+  User,
+  types,
+  online,
+} from "./data";
 import { Result, order, predict } from "./vision";
 import { Capture } from "./ui";
 import { testCapture } from "./link";
@@ -339,7 +348,7 @@ export function ManualTest({
           {cfg.esp && (
             <button
               className="secondary"
-              disabled={__OFFLINE_DEMO__ || !bridge}
+              disabled={__OFFLINE_DEMO__ || (!bridge && !cameraOnline(target))}
               onClick={() => choose("esp")}
             >
               <ScanLine />
@@ -363,10 +372,8 @@ export function ManualTest({
           )}
         </div>
       )}
-      {cfg.esp && (__OFFLINE_DEMO__ || !bridge) && (
-        <small>
-          ESP32 capture requires the connected website and camera bridge.
-        </small>
+      {cfg.esp && (__OFFLINE_DEMO__ || (!bridge && !cameraOnline(target))) && (
+        <small>Waiting for the ESP32 camera to come online.</small>
       )}
       {active && (
         <div className="line wrap">

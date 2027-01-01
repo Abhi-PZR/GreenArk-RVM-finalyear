@@ -1,10 +1,18 @@
-import { db, bridge } from "./data";
+import { db, bridge, directMode } from "./data";
+export type Link = Pick<WebSocket, "readyState" | "onclose" | "close" | "send">;
 export async function connect(
   machine: string,
   operation: string,
   onEvent: (data: any) => void,
   lost: () => void,
-) {
+): Promise<Link> {
+  if (directMode)
+    return (await import("./direct")).directLink(
+      machine,
+      operation,
+      onEvent,
+      lost,
+    );
   if (!bridge)
     throw Error("The secure machine bridge has not been configured.");
   const { data } = await db.auth.getSession();
@@ -22,11 +30,11 @@ export async function connect(
 }
 export function testCapture(machine: string, signal?: AbortSignal) {
   return new Promise<string>((resolve, reject) => {
-    let socket: WebSocket | undefined,
+    let socket: Link | undefined,
       finished = false;
     const timer = setTimeout(
-      () => finish(undefined, "No test image received in 15 seconds."),
-      15000,
+      () => finish(undefined, "No test image received in 20 seconds."),
+      20000,
     );
     const abort = () => finish(undefined, "Camera test canceled.");
     function finish(image?: string, error?: string) {
@@ -46,7 +54,9 @@ export function testCapture(machine: string, signal?: AbortSignal) {
     connect(
       machine,
       "test",
-      (m) => finish(m.image, m.error),
+      (m) => {
+        if (m.image || m.error || m.exit) finish(m.image, m.error || m.notice);
+      },
       () => finish(undefined, "Camera disconnected"),
     )
       .then((s) => {

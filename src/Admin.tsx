@@ -33,7 +33,8 @@ import {
   online,
   shortDate,
   Machine,
-  bridge,
+  directMode,
+  cameraOnline,
   labels,
 } from "./data";
 import { Lab } from "./Lab";
@@ -607,13 +608,20 @@ function Details({ tab }: { tab: string }) {
         <b>
           {__OFFLINE_DEMO__
             ? "Simulation · broker disconnected"
-            : !bridge
-              ? "Bridge not configured"
+            : directMode
+              ? "Direct MQTT · " +
+                (online(m) ? "Controller online" : "Controller offline")
               : online(m)
                 ? "Machine reporting"
                 : "No fresh heartbeat"}
         </b>
         {Object.entries({
+          ...(directMode
+            ? {
+                "ESP32 camera": cameraOnline(m) ? "Online" : "Offline",
+                "Machine control": m.control_enabled ? "Enabled" : "Disabled",
+              }
+            : {}),
           Broker: "i5660668.aka.ap-southeast-1.emqxsl.com",
           "TLS port": "8883",
           "Secure WebSocket": "8084 /mqtt",
@@ -627,8 +635,9 @@ function Details({ tab }: { tab: string }) {
           </div>
         ))}
         <p>
-          Broker credentials are managed on the server and devices. No passwords
-          are sent to this dashboard.
+          {directMode
+            ? "MQTT sends a notification. Each board verifies its request with Supabase before acting."
+            : "Broker credentials are managed on the server and devices."}
         </p>
       </section>
     );

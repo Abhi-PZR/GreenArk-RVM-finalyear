@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Download, Pause, Play, Trash2 } from "lucide-react";
-import { bridge, download, useApp, Machine } from "./data";
-import { connect } from "./link";
+import { directMode, download, useApp, Machine } from "./data";
+import { connect, Link } from "./link";
 
 type Row = { at: number; direction: string; topic: string; details: string };
 const simulated = new Map<string, Row[]>();
@@ -27,15 +27,16 @@ export function MonitorPanel() {
     [kind, select] = useState(""),
     [snapshot, freeze] = useState<Row[]>();
   useEffect(() => {
-    if (!cfg.diagnostics || __OFFLINE_DEMO__ || !bridge) return;
+    if (!cfg.diagnostics || __OFFLINE_DEMO__) return;
     let alive = true,
-      socket: WebSocket | undefined;
+      socket: Link | undefined;
     connect(
       m.id,
       "monitor",
       (ev) => {
         if (!alive) return;
         if (ev.error) report(ev.error);
+        if (ev.direct) report("Direct MQTT · this browser");
         if ("online" in ev)
           report(ev.online ? "Broker connected" : "Broker offline");
         if (ev.history) update(ev.history);
@@ -75,17 +76,15 @@ export function MonitorPanel() {
       <div className="line wrap">
         <h2>MQTT monitor</h2>
         <span className="tag">
-          {__OFFLINE_DEMO__
-            ? "Simulation only"
-            : !bridge
-              ? "Bridge required"
-              : status}
+          {__OFFLINE_DEMO__ ? "Simulation only" : status}
         </span>
       </div>
       <p>
         {__OFFLINE_DEMO__
           ? "Run a simulated deposit to see its steps here. No messages are sent to the broker."
-          : "The last 150 events are held in memory. Photos and credentials are excluded."}
+          : directMode
+            ? "This view shows local notifications. The machine activity log records controller events."
+            : "The last 150 events are held in memory. Photos and credentials are excluded."}
       </p>
       <div className="monitorFilters">
         <input
@@ -129,6 +128,10 @@ export function MonitorPanel() {
             update([]);
             freeze(undefined);
             if (__OFFLINE_DEMO__) simulated.delete(m.id);
+            else if (directMode)
+              void import("./direct").then(({ clearTrace }) =>
+                clearTrace(m.id),
+              );
           }}
         >
           <Trash2 />

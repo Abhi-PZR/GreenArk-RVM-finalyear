@@ -1913,3 +1913,16 @@ th {
     font-size: 16px;
   }
 }
+
+.deviceStatus {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--bg, #f1f7f4);
+  font-size: 13px;
+}
+.deviceStatus .line {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}

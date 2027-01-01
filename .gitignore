@@ -10,3 +10,5 @@ dist-demo
 
 .pio/
 camera/include/secrets.h
+direct/include/*_secrets.h
+direct/private/

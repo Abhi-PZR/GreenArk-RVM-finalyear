@@ -16,6 +16,9 @@ export const db = createClient(
     : undefined,
 );
 export const bridge = import.meta.env.VITE_BRIDGE_URL;
+export const directMode = !__OFFLINE_DEMO__ && !bridge;
+export const cameraOnline = (m: Machine) =>
+  !!m.camera_seen && Date.now() - Date.parse(m.camera_seen) < 45000;
 export const labels = {
   plastic: "Plastic bottle",
   metal: "Metal can",
@@ -121,6 +124,11 @@ export type Machine = {
   bins: number[];
   assigned?: string;
   last_seen?: string;
+  camera_seen?: string;
+  camera_mqtt?: boolean;
+  controller_mqtt?: boolean;
+  controller_ready?: boolean;
+  control_enabled?: boolean;
   revision: number;
   applied: number;
   status: string;
@@ -217,7 +225,6 @@ export function rankData(s: State, period = 0) {
     .sort((a, b) => b.points - a.points);
 }
 export const online = (m: Machine) =>
-  !!bridge &&
   !!m.last_seen &&
   ["Available", "Busy"].includes(m.status) &&
   Date.now() - Date.parse(m.last_seen) < (m.settings.heartbeat || 10) * 3000;

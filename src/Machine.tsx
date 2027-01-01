@@ -22,12 +22,13 @@ import {
   uid,
   online,
   Machine,
-  bridge,
+  directMode,
+  cameraOnline,
   Settings,
 } from "./data";
 import { Item } from "./Art";
 import { Capture, MaterialPicker } from "./ui";
-import { connect } from "./link";
+import { connect, Link } from "./link";
 import { ManualTest, Report, ScanData, testTarget } from "./Scan";
 import { Countdown } from "./Countdown";
 import { ready, predict } from "./vision";
@@ -151,7 +152,7 @@ export function MachinePage({
     [testBins, fill] = useState(m.bins),
     [assigned, assign] = useState(m.assigned);
   const [rewardEnabled, permit] = useState(false);
-  const socket = useRef<WebSocket | null>(null),
+  const socket = useRef<Link | null>(null),
     alive = useRef(true),
     stage = useRef(phase),
     close = () => {
@@ -184,7 +185,27 @@ export function MachinePage({
   const display = target?.settings || m.settings;
   const permitted = target && testTarget(target, user);
   const testsAllowed = !!permitted && ["connect", "ready"].includes(phase);
-  const missingBridge = !sim && !bridge;
+  const unavailable =
+    directMode &&
+    (!selectedMachine ||
+      !online(selectedMachine) ||
+      !selectedMachine.control_enabled ||
+      !cameraOnline(selectedMachine) ||
+      selectedMachine.applied !== selectedMachine.revision);
+  const testsFirst = directMode;
+  const heartbeat =
+    !!selectedMachine?.last_seen &&
+    Date.now() - Date.parse(selectedMachine.last_seen) <
+      (selectedMachine.settings.heartbeat || 10) * 3000;
+  const deviceStatus = (recent: boolean, mqtt?: boolean) =>
+    !recent
+      ? "No heartbeat"
+      : mqtt === true
+        ? "MQTT connected"
+        : mqtt === false
+          ? "MQTT disconnected"
+          : "Heartbeat received";
+  const deadline = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (!testsAllowed) testingMode(false);
   }, [testsAllowed]);
@@ -227,11 +248,7 @@ export function MachinePage({
       return;
     }
     if (!sim && (!online(target) || target.applied !== target.revision)) {
-      say(
-        !bridge
-          ? "Live control is disabled until the secure MQTT bridge is configured."
-          : "Waiting for a fresh device heartbeat and settings confirmation.",
-      );
+      say("Waiting for a fresh device heartbeat and settings confirmation.");
       return;
     }
     if (!sandbox) select(target.id);
@@ -291,6 +308,10 @@ export function MachinePage({
             refresh();
           }
           if (ev.phase && Object.hasOwn(titles, ev.phase)) {
+            deadline.current =
+              ev.remainingMs > 0 ? Date.now() + ev.remainingMs : undefined;
+            if (ev.phase === "fault")
+              say("Session paused. Ask staff to inspect the machine.");
             stage.current = ev.phase;
             move(ev.phase);
           }
@@ -485,8 +506,18 @@ export function MachinePage({
     const row = timed[phase];
     if (row) {
       const [seconds, label, done] = row;
-      if (label) timer({ end: Date.now() + seconds * 1000, seconds, label });
-      // A live lid closes only after sensor clearance. The bridge owns decision timeouts.
+      if (label)
+        timer({
+          end:
+            (directMode &&
+              ["ready", "success", "summary"].includes(phase) &&
+              (phase !== "summary" || claimable) &&
+              deadline.current) ||
+            Date.now() + seconds * 1000,
+          seconds,
+          label,
+        });
+      // A live lid closes only after sensor clearance. The server owns decision timeouts.
       if (!sim && (phase === "open" || phase === "success")) return;
       const t = setTimeout(done, seconds * 1000);
       return () => clearTimeout(t);
@@ -570,7 +601,7 @@ export function MachinePage({
           Back to home
         </button>
       )}
-      {missingBridge && panel}
+      {testsFirst && panel}
       {!testing &&
         (phase === "connect" ? (
           <section className="card stack">
@@ -578,13 +609,16 @@ export function MachinePage({
               <h2>
                 {sandbox
                   ? "Machine simulator"
-                  : missingBridge
+                  : unavailable
                     ? "Machine deposits"
                     : titles.connect}
               </h2>
-              {missingBridge ? (
+              {unavailable ? (
                 <span className="tag offlineStatus">
-                  <WifiOff size={14} /> Offline
+                  <WifiOff size={14} />{" "}
+                  {selectedMachine && online(selectedMachine)
+                    ? "Not ready"
+                    : "Offline"}
                 </span>
               ) : (
                 <Monitor />
@@ -593,15 +627,44 @@ export function MachinePage({
             <p>
               {sim
                 ? "Simulation only. No hardware will move or issue rewards."
-                : missingBridge
-                  ? "Deposits are unavailable until the machine is connected."
+                : unavailable
+                  ? selectedMachine && heartbeat
+                    ? !selectedMachine.control_enabled
+                      ? "Controller connected for bench testing. Deposits are disabled."
+                      : !online(selectedMachine)
+                        ? "Waiting for the controller to be ready."
+                        : !cameraOnline(selectedMachine)
+                          ? "Waiting for the ESP32 camera."
+                          : "Waiting for the controller to confirm settings."
+                    : "Deposits are unavailable until the machine is connected."
                   : "Use the name or QR code on your GreenArk machine."}
             </p>
+            {directMode &&
+              selectedMachine &&
+              (permitted || user.role === "admin") && (
+                <div className="deviceStatus" aria-label="Device connections">
+                  <div className="line">
+                    <b>ESP32 controller</b>
+                    <span>
+                      {deviceStatus(heartbeat, selectedMachine.controller_mqtt)}
+                    </span>
+                  </div>
+                  <div className="line">
+                    <b>ESP32-CAM</b>
+                    <span>
+                      {deviceStatus(
+                        cameraOnline(selectedMachine),
+                        selectedMachine.camera_mqtt,
+                      )}
+                    </span>
+                  </div>
+                </div>
+              )}
             <form
               className="stack"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!missingBridge) join();
+                if (!unavailable) join();
               }}
             >
               <label>
@@ -636,12 +699,12 @@ export function MachinePage({
                   {message}
                 </p>
               )}
-              {missingBridge && input.trim() && !selectedMachine && (
+              {unavailable && input.trim() && !selectedMachine && (
                 <p role="status" className="hint">
                   Check the machine name printed on its label.
                 </p>
               )}
-              {!missingBridge && (
+              {!unavailable && (
                 <button className="primary">
                   Connect & start <ArrowRight />
                 </button>
@@ -701,6 +764,7 @@ export function MachinePage({
               <progress max={cfg.maximum} value={items.length} />
               <div className="center stack" aria-live="polite">
                 {scanData &&
+                phase !== "fault" &&
                 !end &&
                 (display.showPhoto || display.showReport) ? (
                   <Report
@@ -838,7 +902,7 @@ export function MachinePage({
             </section>
           </>
         ))}
-      {!missingBridge && panel}
+      {!testsFirst && panel}
     </div>
   );
 }

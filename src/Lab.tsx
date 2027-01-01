@@ -16,6 +16,7 @@ import {
   download,
   now,
   bridge,
+  cameraOnline,
 } from "./data";
 import { order, Result, predict } from "./vision";
 import { Capture, MaterialPicker } from "./ui";
@@ -158,11 +159,17 @@ export function Lab() {
           {cfg.esp && (
             <button
               className="secondary"
-              disabled={running || __OFFLINE_DEMO__ || !bridge}
+              disabled={
+                running ||
+                __OFFLINE_DEMO__ ||
+                (!bridge && !cameraOnline(machine))
+              }
               onClick={() => run("esp")}
             >
               <ScanLine /> ESP32 capture{" "}
-              {__OFFLINE_DEMO__ || !bridge ? "· offline" : ""}
+              {__OFFLINE_DEMO__ || (!bridge && !cameraOnline(machine))
+                ? "· offline"
+                : ""}
             </button>
           )}
           {url && (
